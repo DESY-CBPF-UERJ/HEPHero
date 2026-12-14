@@ -90,7 +90,7 @@ class build_NN(nn.Module):
             self.mean_pca = self.mean_pca.to(dev)
             self.std_pca = self.std_pca.to(dev)
 
-    # Prection
+    # Prediction
     def forward(self, x):
 
         x = (x - self.mean) / self.std
@@ -104,7 +104,7 @@ class build_NN(nn.Module):
             if i < N_layers - 1:
                 x = layer(x)
                 if self.apply_BatchNorm:
-                    x = self.batch_norms[i](x)   # BatchNorm específico da camada i
+                    x = self.batch_norms[i](x)   # Layer-specific BatchNorm for layer i
                 x = self.activation_hidden(x)
                 if self.apply_Dropout:
                     x = self.Dropout(x)
