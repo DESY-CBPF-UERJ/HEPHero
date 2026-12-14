@@ -58,7 +58,7 @@ class build_NN(nn.Module):
         self.apply_BatchNorm = False
         if parameters[7][2]:
             self.apply_BatchNorm = True
-            self.BatchNorm = nn.BatchNorm1d(parameters[7][0][0])
+            self.batch_norms = nn.ModuleList([nn.BatchNorm1d(n) for n in parameters[7][0]])
 
         self.apply_Dropout = False
         if parameters[7][3] is not None:
@@ -101,10 +101,10 @@ class build_NN(nn.Module):
 
         N_layers = len(self.hidden)
         for i, layer in enumerate(self.hidden):
-            if i < N_layers-1:
+            if i < N_layers - 1:
                 x = layer(x)
                 if self.apply_BatchNorm:
-                    x = self.BatchNorm(x)
+                    x = self.batch_norms[i](x)   # Layer-specific BatchNorm for layer i
                 x = self.activation_hidden(x)
                 if self.apply_Dropout:
                     x = self.Dropout(x)
@@ -115,23 +115,23 @@ class build_NN(nn.Module):
         return x
 
 
+
 #==================================================================================================
 def model_parameters_NN(param_dict):
-    num_layers = param_dict["num_layers"]
-    num_nodes = param_dict["num_nodes"]
+    nn_setups = param_dict["nn_setups"]
     activation_func = param_dict["activation_func"]
     batch_norm = param_dict["batch_norm"]
     dropout = param_dict["dropout"]
 
     model_parameters = []
-    for i_num_layers in num_layers:
-        for i_num_nodes in num_nodes:
-            for i_activation_func in activation_func:
-                for i_batch_norm in batch_norm:
-                    for i_dropout in dropout:
-                        model_parameters.append([[i_num_nodes for i in range(i_num_layers)]] + [i_activation_func] + [i_batch_norm] + [i_dropout])
+    for i_nn_setups in nn_setups:
+        for i_activation_func in activation_func:
+            for i_batch_norm in batch_norm:
+                for i_dropout in dropout:
+                    model_parameters.append([i_nn_setups] + [i_activation_func] + [i_batch_norm] + [i_dropout])
 
     return model_parameters
+
 
 
 #==================================================================================================
@@ -370,23 +370,5 @@ def save_NN(model, model_outpath, dim, device):
                         output_names=output_names,
                         dynamic_axes=dynamic_axes,
                         opset_version=15)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 

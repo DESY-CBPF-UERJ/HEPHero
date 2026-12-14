@@ -13,8 +13,7 @@ learning_rate = [0.1, 0.01]
 #--------------------------------------------------------------------------------------------------
 model_type = 'NN'
 model_parameters = {
-    'num_layers': [1, 2],
-    'num_nodes': [10],
+    'nn_setups': [[10, 20], [40, 50]],
     'activation_func': ['elu', 'relu', 'gelu'],
     'batch_norm': [True, False],
     'dropout': [None, 0.2, 0.5],
