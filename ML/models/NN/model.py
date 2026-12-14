@@ -104,7 +104,7 @@ class build_NN(nn.Module):
             if i < N_layers - 1:
                 x = layer(x)
                 if self.apply_BatchNorm:
-                    x = self.batch_norms[i](x)   # Layer-specific BatchNorm for layer i
+                    x = self.batch_norms[i](x)   # BatchNorm específico da camada i
                 x = self.activation_hidden(x)
                 if self.apply_Dropout:
                     x = self.Dropout(x)
@@ -112,7 +112,8 @@ class build_NN(nn.Module):
                 x = layer(x)
                 x = self.activation_last(x)
 
-        return 
+        return x
+
 
 
 #==================================================================================================
@@ -129,7 +130,8 @@ def model_parameters_NN(param_dict):
                 for i_dropout in dropout:
                     model_parameters.append([i_nn_setups] + [i_activation_func] + [i_batch_norm] + [i_dropout])
 
-    return model_parameter
+    return model_parameters
+
 
 
 #==================================================================================================
@@ -368,23 +370,5 @@ def save_NN(model, model_outpath, dim, device):
                         output_names=output_names,
                         dynamic_axes=dynamic_axes,
                         opset_version=15)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
