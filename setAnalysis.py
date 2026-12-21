@@ -117,8 +117,9 @@ with open("runSelection_temp.py", "w") as newfile:
     newfile.write("# Metadata\n")
     newfile.write("#-------------------------------------------------------------------------------------\n")
     newfile.write("metadata = {\n")
-    for data in sm.metadata:
-        newfile.write("'" + data + "': '" + str(sm.metadata[data]) +"',\n")
+    for data in sm.metadata.keys():
+        old_analysys, metadata_path = sm.metadata[data].split("/", 1)
+        newfile.write("'" + data + "': '" + args.analysis + "/" + metadata_path +"',\n")
     newfile.write("}\n")
     newfile.write("\n")    
     newfile.write("\n")
