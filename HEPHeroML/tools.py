@@ -1122,6 +1122,7 @@ def train_model(input_path, N_signal, train_frac, load_size, parameters, variabl
         if initial_model_path is not None: # not valid for DANN
             full_model.load_state_dict(torch.load(initial_model_path, weights_only=True))
 
+        optimizer_params = None
         early_stopping_count = 0
         load_it = 0
         period_count = 0
@@ -1182,7 +1183,7 @@ def train_model(input_path, N_signal, train_frac, load_size, parameters, variabl
             domain_test_w_sum = []
             if "DANN" not in model_type:
                 full_model.train()
-                full_model = update_model(model_type, full_model, criterion, parameters, batch_data, domain_batch_data, alpha, stat_values, var_use, device)
+                full_model, optimizer_params = update_model(model_type, full_model, optimizer_params, criterion, parameters, batch_data, domain_batch_data, alpha, stat_values, var_use, device)
                 full_model.eval()
             else:
                 for idi in range(len(domains)):
@@ -1195,7 +1196,7 @@ def train_model(input_path, N_signal, train_frac, load_size, parameters, variabl
                 for idi in range(len(domains)):
                     discriminators[idi].train()
                 training_model = [encoder, classifier, discriminators]
-                encoder, classifier, discriminators = update_model(model_type, training_model, criterion, parameters, batch_data, domain_batch_data, alpha, stat_values, var_use, device)
+                encoder, classifier, discriminators, optimizer_params = update_model(model_type, training_model, optimizer_params, criterion, parameters, batch_data, domain_batch_data, alpha, stat_values, var_use, device)
                 encoder.eval()
                 classifier.eval()
                 for idi in range(len(domains)):
@@ -1498,26 +1499,26 @@ def features_stat(model_type, train_data, test_data, vec_train_data, vec_test_da
 
 
 #==================================================================================================
-def update_model(model_type, model, criterion, parameters, batch_data, domain_batch_data, alpha, stat_values, var_use, device):
+def update_model(model_type, model, optimizer_params, criterion, parameters, batch_data, domain_batch_data, alpha, stat_values, var_use, device):
 
     if model_type == "NN":
-        model = update_NN(model, criterion, parameters, batch_data, device)
+        model, optimizer_params = update_NN(model, optimizer_params, criterion, parameters, batch_data, device)
     elif model_type == "PNN":
-        model = update_PNN(model, criterion, parameters, batch_data, stat_values, var_use, device)
+        model = update_PNN(model, optimizer_params, criterion, parameters, batch_data, stat_values, var_use, device)
     elif model_type == "APNN":
-        model = update_APNN(model, criterion, parameters, batch_data, stat_values, var_use, device)
+        model = update_APNN(model, optimizer_params, criterion, parameters, batch_data, stat_values, var_use, device)
     elif model_type == "EFTNN":
-        model = update_EFTNN(model, criterion, parameters, batch_data, stat_values, device)
+        model = update_EFTNN(model, optimizer_params, criterion, parameters, batch_data, stat_values, device)
     elif model_type == "APSNN":
-        model = update_APSNN(model, criterion, parameters, batch_data, var_use, device)
+        model = update_APSNN(model, optimizer_params, criterion, parameters, batch_data, var_use, device)
     elif model_type == "PartNet":
-        model = update_PartNet(model, criterion, parameters, batch_data, device)
+        model = update_PartNet(model, optimizer_params, criterion, parameters, batch_data, device)
     elif model_type == "ResNet":
-        model = update_ResNet(model, criterion, parameters, batch_data, device)
+        model = update_ResNet(model, optimizer_params, criterion, parameters, batch_data, device)
     elif model_type == "DANN":
-        model = update_DANN(model, criterion, parameters, batch_data, domain_batch_data, alpha, device)
+        model = update_DANN(model, optimizer_params, criterion, parameters, batch_data, domain_batch_data, alpha, device)
 
-    return model
+    return model, optimizer_params
 
 
 #==================================================================================================

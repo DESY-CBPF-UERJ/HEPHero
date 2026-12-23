@@ -647,7 +647,7 @@ def update_DANN(model, criterion, parameters, batch_data, domain_batch_data, alp
 """
 
 
-def update_DANN(model, criterion, parameters, batch_data, domain_batch_data, alpha, device):
+def update_DANN(model, optimizer_params, criterion, parameters, batch_data, domain_batch_data, alpha, device):
 
     encoder, classifier, discriminators = model
 
@@ -670,6 +670,9 @@ def update_DANN(model, criterion, parameters, batch_data, domain_batch_data, alp
         for idi in range(len(discriminators)):
             discriminator_optimizers.append(Ranger(discriminators[idi].parameters(), lr=parameters[6]))
 
+    if optimizer_params is not None:
+        optimizer.load_state_dict(optimizer_params)
+    
     data_x_b, data_y_b, data_w_b = batch_data
     del batch_data
 
@@ -763,7 +766,7 @@ def update_DANN(model, criterion, parameters, batch_data, domain_batch_data, alp
     encoder_optimizer.zero_grad()
 
 
-    return encoder, classifier, discriminators
+    return encoder, classifier, discriminators, optimizer.state_dict()
 
 
 

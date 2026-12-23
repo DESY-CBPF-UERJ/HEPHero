@@ -256,7 +256,7 @@ def features_stat_PNN(train_data, test_data, variables, var_names, var_use, clas
 
 
 #==================================================================================================
-def update_PNN(model, criterion, parameters, batch_data, stat_values, var_use, device):
+def update_PNN(model, optimizer_params, criterion, parameters, batch_data, stat_values, var_use, device):
 
     if parameters[3] == "adam":
         optimizer = torch.optim.Adam(model.parameters(), lr=parameters[6], eps=1e-07)
@@ -266,7 +266,9 @@ def update_PNN(model, criterion, parameters, batch_data, stat_values, var_use, d
         # lr=?, momentum=0, dampening=0, weight_decay=0, nesterov=False
     elif parameters[3] == "ranger":
         optimizer = Ranger(model.parameters(), lr=parameters[6])
-    #print(optimizer.state_dict())
+        
+    if optimizer_params is not None:
+        optimizer.load_state_dict(optimizer_params)
 
     data_x_b, data_y_b, data_w_b = batch_data
     del batch_data
@@ -331,7 +333,7 @@ def update_PNN(model, criterion, parameters, batch_data, stat_values, var_use, d
     optimizer.step()
     optimizer.zero_grad()
 
-    return model
+    return model, optimizer.state_dict()
 
 
 #==================================================================================================

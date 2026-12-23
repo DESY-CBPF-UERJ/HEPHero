@@ -248,7 +248,7 @@ def features_stat_ResNet(train_data, test_data, vec_train_data, vec_test_data, v
     
     
 #==================================================================================================
-def update_ResNet(model, criterion, parameters, batch_data, device):
+def update_ResNet(model, optimizer_params, criterion, parameters, batch_data, device):
     
     if parameters[3] == "adam":
         optimizer = torch.optim.Adam(model.parameters(), lr=parameters[6], eps=1e-07)
@@ -258,7 +258,9 @@ def update_ResNet(model, criterion, parameters, batch_data, device):
         # lr=?, momentum=0, dampening=0, weight_decay=0, nesterov=False
     elif parameters[3] == "ranger":
         optimizer = Ranger(model.parameters(), lr=parameters[6])
-    #print(optimizer.state_dict())
+    
+    if optimizer_params is not None:
+        optimizer.load_state_dict(optimizer_params)
 
     image_data_ext, data_y_b, data_w_b = batch_data
     del batch_data
@@ -281,7 +283,7 @@ def update_ResNet(model, criterion, parameters, batch_data, device):
     optimizer.step()
     optimizer.zero_grad()
     
-    return model
+    return model, optimizer.state_dict()
 
 
 #==================================================================================================
