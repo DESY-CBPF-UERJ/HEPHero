@@ -1,0 +1,1 @@
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/ZprimeTo2ChiTo2L_mZp-3700_mCH-1095_TuneCP2_13TeV-madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v1/40000/12171A64-8357-8A4E-BB11-EC19976E4285.root

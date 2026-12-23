@@ -1,4 +1,4 @@
-AP_*
+/AP_*
 RunAnalysis
 CMakeCache.txt
 CMakeFiles/*

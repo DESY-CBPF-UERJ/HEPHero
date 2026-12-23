@@ -1,0 +1,14 @@
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/260000/9D99A5F9-7C04-CD44-8440-A19BA7336A56.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/260000/A2C590F2-B5E5-1D48-AC1F-23CBA8C50D3A.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/260000/2473311F-6C13-0843-AAC3-7988B64DCEF9.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/260000/818E22D6-5457-504F-A2FD-29EF01E599B5.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/260000/A8EDB1C8-9EEC-8840-91A0-D955D63C5B44.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/260000/DADD3AC2-1677-5741-B28D-EC7439882F6E.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/270000/B1E7F1FF-0C01-9949-8F81-C66EF899C1EB.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/270000/CE89CD48-E154-5A49-B1B8-61F6317DC474.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/270000/7D26082C-24AB-A649-9E8E-D4D966B460C2.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/270000/D186DAB6-B3D6-A241-9CFF-A402CC6C668A.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/270000/A152139C-FF57-7A48-A1C3-BAB7518EB14C.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/270000/E1306B36-6758-D84C-AA8F-A2CC6EDC84F5.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/270000/8245F379-DCFB-6B4A-9511-0494AD77E088.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/bbHToZaToLLChiChi_2HDMa_MH-800_Ma-100_MChi-45_TuneCP5_13TeV_madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/2530000/7D534664-126A-4345-B3C5-BE22B4F1F41B.root

@@ -1,0 +1,3 @@
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/ZprimeToZHToZinvHinc_narrow_M-8000_TuneCP5_13TeV-madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/260000/3F70AB11-9BDB-8C4A-825C-1F0FA7BF9AE0.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/ZprimeToZHToZinvHinc_narrow_M-8000_TuneCP5_13TeV-madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/230000/3F024350-5C19-A843-9166-7956CFBCB693.root
+/cms/opendata/mc/RunIISummer20UL16NanoAODv9/ZprimeToZHToZinvHinc_narrow_M-8000_TuneCP5_13TeV-madgraph-pythia8/NANOAODSIM/106X_mcRun2_asymptotic_v17-v2/250000/0FEA8BEA-1525-C341-B1A3-7C5F083E8122.root
