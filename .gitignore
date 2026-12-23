@@ -1,4 +1,5 @@
 /AP_*
+!AP_CMS16_OD
 RunAnalysis
 CMakeCache.txt
 CMakeFiles/*
