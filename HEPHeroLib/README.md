@@ -2,7 +2,7 @@
 
 # Installation and update
 
-You must be inside the HEPHeroLib directory: **HEPHero/PyLib**. Then, type:
+You must be inside the HEPHeroLib directory: **HEPHero/HEPHeroLib**. Then, type:
 ```bash
 bash update.sh
 ```

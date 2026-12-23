@@ -17,7 +17,7 @@ setup(
     version=__version__,
     description=__description__,
     long_description=long_description,
-    url='https://github.com/DESY-CBPF-UERJ/HEPHeroLib',
+    url='https://github.com/DESY-CBPF-UERJ/HEPHero/tree/main/HEPHeroLib',
     license='MIT License',
     author=__version__,
     author_email=__email__,
@@ -25,13 +25,11 @@ setup(
     	'hepherolib',
     	'hepherolib.analysis',
     	'hepherolib.data',
-        'hepherolib.btageffmap'
     ],
     package_dir={
     	'hepherolib': 'src',
     	'hepherolib.analysis': 'src/analysis',
     	'hepherolib.data': 'src/data',
-    	'hepherolib.btageffmap': 'src/btageffmap'
     },
     install_requires=[
         "awkward0>=0.15.5",
@@ -71,4 +69,4 @@ setup(
 )
 
 with open("./install.sh", "w") as f:
-    f.write(f"pip3 install ./dist/hepherolib-{__version__}.tar.gz")
+    f.write(f"pip3 install ./dist/hephero-{__version__}.tar.gz")
