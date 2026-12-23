@@ -44,8 +44,8 @@ export X509_USER_PROXY=/cms/store/user/${USER}/$6
 cp /cms/store/user/${USER}/$6 .
 voms-proxy-info -all -file ${X509_USER_PROXY}
 
-tar -zxf ML.tgz
-cd HEPHero/ML 
+tar -zxf HEPHeroML.tgz
+cd HEPHero/HEPHeroML
 python $5 -j $1 --condor
 cd ../..
 

@@ -7,12 +7,12 @@ parser.add_argument("--verbose", dest='verbose_flag', action='store_true')
 parser.set_defaults(verbose_flag=False)
 args = parser.parse_args()
 
-list_basedir = os.listdir("../../ML/condor")
+list_basedir = os.listdir("../../HEPHeroML/condor")
 log_file = [i for i in list_basedir if ".log" in i][0]
 cluster_id = log_file[4:-4]
 print("cluster_id = " + cluster_id)
 
-log_file = "../../ML/condor/" + log_file
+log_file = "../../HEPHeroML/condor/" + log_file
 
 count_submitted = 0
 count_terminated = 0

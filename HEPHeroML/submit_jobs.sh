@@ -76,12 +76,12 @@ if [ $local ] && [ "$local" == "yes" ]; then
       ijob=$(( ijob+1 ))
     done
 else
-    cp ${trainer} ../../ML
+    cp ${trainer} ../../HEPHeroML
     cd ../../..
     tgzdir=$(pwd)
-    rm ML.tgz
-    tar --exclude='HEPHero/ML/condor' --exclude='HEPHero/ML/examples' -zcf ML.tgz HEPHero/ML
-    cd HEPHero/ML
+    rm HEPHeroML.tgz
+    tar --exclude='HEPHero/HEPHeroML/condor' --exclude='HEPHero/HEPHeroML/examples' -zcf HEPHeroML.tgz HEPHero/HEPHeroML
+    cd HEPHero/HEPHeroML
 
     Proxy_filename=x509up_u$(id -u)
     xrdcp -rf /tmp/x509up_u$(id -u) root://${storage_redirector}//${storage_dir}
@@ -92,7 +92,7 @@ else
     sed -i "s/.*queue.*/queue ${N_models}/" train.sub
     sed -i "s~.*arguments.*~arguments             = \$(ProcId) ${machines} ${storage_redirector} ${storage_user} ${trainer} ${Proxy_filename} ${USER}~" train.sub
     sed -i "s/.*+JobFlavour.*/+JobFlavour = ${flavor}/" train.sub
-    sed -i "s~.*transfer_input_files.*~transfer_input_files  = ${tgzdir}/ML.tgz~" train.sub
+    sed -i "s~.*transfer_input_files.*~transfer_input_files  = ${tgzdir}/HEPHeroML.tgz~" train.sub
     sed -i "s/.*should_transfer_files.*/should_transfer_files = YES/" train.sub
 
     xrdfs root://${storage_redirector}/ mkdir /${storage_dir}/output
