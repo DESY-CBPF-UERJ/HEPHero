@@ -1,7 +1,7 @@
 import os
 import sys
 
-files_dir = "../AP_Template_R3/Datasets"
+files_dir = "../AP_CMS16_OD/Datasets"
 analysis_type = (files_dir.split("/")[1]).split("_")[-1]
 
 sys.path.insert(0, files_dir)

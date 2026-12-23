@@ -18,14 +18,38 @@ import numpy as np
 # Main Setup
 #-------------------------------------------------------------------------------------
 selection = 'Test'
-analysis = 'AP_Template_R3'
+analysis = 'AP_CMS16_OD'
 treeName = 'Events'
 LumiWeights = 1
 
 analysis_parameters = {
+'JET_ETA_CUT                ': 2.4,
+'JET_PT_CUT                 ': 30,
+'JET_ID_WP                  ': 6,
+'JET_PUID_WP                ': 7,
+'JET_BTAG_WP                ': 4,
+'JET_LEP_DR_ISO_CUT         ': 0.4,
+'ELECTRON_GAP_LOWER_CUT     ': 1.444,
+'ELECTRON_GAP_UPPER_CUT     ': 1.566,
+'ELECTRON_ETA_CUT           ': 2.5,
+'ELECTRON_PT_CUT            ': 20,
+'ELECTRON_ID_WP             ': 4,
+'MUON_ETA_CUT               ': 2.4,
+'MUON_PT_CUT                ': 20,
+'MUON_ID_WP                 ': 1,
+'MUON_ISO_WP                ': 3,
 }
 
 corrections = {  # 0-don't apply, 1-apply
+'PILEUP_WGT                 ': 0,
+'MET_XY_CORR                ': 0,
+'JER_CORR                   ': 0,
+'MUON_ROC_CORR              ': 0,
+'PREFIRING_WGT              ': 0,
+'ELECTRON_ID_WGT            ': 0,
+'MUON_ID_WGT                ': 0,
+'JET_PUID_WGT               ': 0,
+'BTAG_WGT                   ': 0,
 }
 
 
@@ -52,20 +76,61 @@ NumFilesPerJob_Data = 1
 #-------------------------------------------------------------------------------------
 # Datasets
 #-------------------------------------------------------------------------------------
-sys.path.insert(0, 'AP_Template_R3/Datasets')
+sys.path.insert(0, 'AP_CMS16_OD/Datasets')
 from Signal import *
 from Bkg import *
 from Data import *
 datasets = []
 
-datasets.extend(d_ds['Data_MET_0_22'])
-datasets.extend(s_ds['Signal_0_22'])
+datasets.extend(d_ds['Data_DoubleLep_1_16'])
+datasets.extend(d_ds['Data_SingleLep_1_16'])
+datasets.extend(d_ds['Data_MET_1_16'])
+datasets.extend(d_ds['Data_Tau_1_16'])
+datasets.extend(d_ds['Data_SinglePhoton_1_16'])
+datasets.extend(d_ds['Data_HTMHT_1_16'])
+datasets.extend(d_ds['Data_JetHT_1_16'])
+datasets.extend(s_ds['Signal_ggHToZZTo4L_1_16'])
+datasets.extend(s_ds['Signal_VBF_HToZZTo4L_1_16'])
+datasets.extend(s_ds['Signal_bbHToZaToLLChiChi_1_16'])
+datasets.extend(s_ds['Signal_ZprimeToZinvH_1_16'])
+datasets.extend(b_ds['DY_M-50_1_16'])
+datasets.extend(b_ds['DY_M-10to50_1_16'])
+datasets.extend(b_ds['TTFullLep_1_16'])
+datasets.extend(b_ds['TTSemiLep_1_16'])
+datasets.extend(b_ds['TTFullHad_1_16'])
+datasets.extend(b_ds['ST_1_16'])
+datasets.extend(b_ds['VV_4L_1_16'])
+datasets.extend(b_ds['VV_3L_1_16'])
+datasets.extend(b_ds['VV_2L_1_16'])
+datasets.extend(b_ds['VV_1L_1_16'])
+datasets.extend(b_ds['VV_0L_1_16'])
+datasets.extend(b_ds['VVV_1_16'])
+datasets.extend(b_ds['TTVV_1_16'])
+datasets.extend(b_ds['TTV_TZQ_1_16'])
+datasets.extend(b_ds['WJetsToLNu_1_16'])
+datasets.extend(b_ds['ZJetsToNuNu_1_16'])
+datasets.extend(b_ds['QCD_1_16'])
+datasets.extend(b_ds['ZH_1_16'])
 
 
 #-------------------------------------------------------------------------------------
 # Metadata
 #-------------------------------------------------------------------------------------
 metadata = {
+'pileup_1_16                ': 'AP_CMS16_OD/Metadata/POG/LUM/2016postVFP_UL/puWeights.json.gz',
+'met_xy_1_16                ': 'AP_CMS16_OD/Metadata/POG/JME/2016postVFP_UL/met.json.gz',
+'electron_1_16              ': 'AP_CMS16_OD/Metadata/POG/EGM/2016postVFP_UL/electron.json.gz',
+'muon_1_16                  ': 'AP_CMS16_OD/Metadata/POG/MUO/2016postVFP_UL/muon_Z.json.gz',
+'btag_SF_1_16               ': 'AP_CMS16_OD/Metadata/POG/BTV/2016postVFP_UL/btagging.json.gz',
+'btag_eff_1_16              ': 'AP_CMS16_OD/Metadata/btag_eff/DeepCSVMedium/2016postVFP.json',
+'jet_puID_1_16              ': 'AP_CMS16_OD/Metadata/POG/JME/2016postVFP_UL/jmar.json.gz',
+'jet_veto_1_16              ': 'AP_CMS16_OD/Metadata/POG/JME/2016postVFP_UL/jetvetomaps.json.gz',
+'jerc_1_16                  ': 'AP_CMS16_OD/Metadata/POG/JME/2016postVFP_UL/jet_jerc.json.gz',
+'jer_smear_X_XX             ': 'AP_CMS16_OD/Metadata/POG/JME/jer_smear.json.gz',
+'mu_RoccoR_1_16             ': 'AP_CMS16_OD/Metadata/mu_Rochester/RoccoR2016bUL.txt',
+'ttbar_PDF_X_XX             ': 'AP_CMS16_OD/Metadata/ttbar_reco/ttbar_pdfs_run2.json',
+'ttbar_Res_X_XX             ': 'AP_CMS16_OD/Metadata/ttbar_reco/ttbar_resolutions_run2.json',
+'lumi_certificate_X_16      ': 'AP_CMS16_OD/Metadata/certificates/Cert_271036-284044_13TeV_Legacy2016_Collisions16.json',
 }
 
 
