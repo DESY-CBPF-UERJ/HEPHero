@@ -23,7 +23,7 @@ if cwd_last_folder == "HEPHeroML":
     submit_file = "submit_jobs.sh"
     condor_file = "condor.py"
 elif cwd_last_folder == "HEPHero":
-    sys.path.insert(0, 'ML/models/'+args.model)
+    sys.path.insert(0, 'HEPHeroML/models/'+args.model)
     with open('tools/analysis.txt') as f:
         analysis = f.readline()
     analysis_path = analysis+"/ML"
