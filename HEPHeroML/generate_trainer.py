@@ -15,7 +15,7 @@ args = parser.parse_args()
 cwd_path = os.getcwd()
 cwd_last_folder = os.getcwd().split("/")[-1]
 
-if cwd_last_folder == "ML":
+if cwd_last_folder == "HEPHeroML":
     sys.path.insert(0, 'models/'+args.model)
     with open('../tools/analysis.txt') as f:
         analysis = f.readline()
@@ -30,7 +30,7 @@ elif cwd_last_folder == "HEPHero":
     submit_file = "ML/submit_jobs.sh"
     condor_file = "ML/condor.py"
 else:
-    sys.exit("You must run generate_tariner.py from the HEPHero or HEPHero/ML directories.")
+    sys.exit("You must run generate_tariner.py from the HEPHero or HEPHero/HEPHeroML directories.")
 
 sm = __import__('setup')
 
@@ -62,7 +62,7 @@ with open(trainer_file, "w") as newfile:
     newfile.write("import matplotlib.gridspec as gs\n")
     newfile.write("from matplotlib.ticker import AutoMinorLocator\n")
     newfile.write("import json\n")
-    newfile.write("sys.path.insert(0, '../../ML')\n")
+    newfile.write("sys.path.insert(0, '../../HEPHeroML')\n")
     newfile.write("import tools\n")
     newfile.write("\n")
     newfile.write("#-------------------------------------------------------------------------------------\n")
@@ -130,10 +130,10 @@ with open(trainer_file, "w") as newfile:
 
 
 #======ADD FIXED PART==============================================================================
-if cwd_last_folder == "ML":
+if cwd_last_folder == "HEPHeroML":
     linelist = open("config_train.py").readlines()
 elif cwd_last_folder == "HEPHero":
-    linelist = open("ML/config_train.py").readlines()
+    linelist = open("HEPHeroML/config_train.py").readlines()
 
 with open(trainer_file, "a") as newfile:
     flag = 0
