@@ -16,6 +16,9 @@ parser.set_defaults(condor_flag=False)
 
 args = parser.parse_args()
 
+if sum(split_fractions) != 1.0:
+    sys.exit("Error: Split fractions must sum to 1.")
+
 
 #===============================================================================
 # Classes and domains treatment
@@ -114,7 +117,7 @@ storage_user = os.environ.get("STORAGE_USER")
 
 
 #===============================================================================
-# Input e output setup
+# Input and output setup
 #===============================================================================
 input_path = os.path.join('/cms/store/user/', storage_user, 'output', analysis, selection, 'datasets')
 
@@ -205,25 +208,28 @@ print("Preprocessing input data")
 print("------------------------------------------------------------------------")
 seed = 16
 
-ds_full_train, ds_full_test, vec_full_train, vec_full_test, class_names, class_labels, class_colors, reweight_info = tools.get_sample(input_path, model[N][1], classes, N_signal, train_frac, load_size_stat, 0, reweight_variables, features=variables+["evtWeight"], vec_features=vec_variables, verbose=True, normalization_method=normalization_method)
+ds_full_train, ds_full_validation, ds_full_test, vec_full_train, vec_full_validation, vec_full_test, class_names, class_labels, class_colors, reweight_info = tools.get_sample(input_path, model[N][1], classes, N_signal, split_fractions, load_size_stat, 0, reweight_variables, features=variables+["evtWeight"], vec_features=vec_variables, verbose=True, normalization_method=normalization_method)
 
-stat_values = tools.features_stat(model_type, ds_full_train, ds_full_test, vec_full_train, vec_full_test, variables, vec_variables, var_names, vec_var_names, var_use, vec_var_use, class_names, class_labels, class_colors, plots_outpath, parameters=model[N])
+stat_values = tools.features_stat(model_type, ds_full_train, ds_full_validation, ds_full_test, vec_full_train, vec_full_validation, vec_full_test, variables, vec_variables, var_names, vec_var_names, var_use, vec_var_use, class_names, class_labels, class_colors, plots_outpath, parameters=model[N])
+
+del ds_full_train, ds_full_validation, ds_full_test, vec_full_train, vec_full_validation, vec_full_test, class_names, class_labels, class_colors
 
 if pca_transformation is not None:
     if pca_transformation == "standard":
-        ds_full_train_pca, ds_full_test_pca, vec_full_train_pca, vec_full_test_pca, class_names_pca, class_labels_pca, class_colors_pca, reweight_info_pca = tools.get_sample(input_path, model[N][1], classes, N_signal, train_frac, load_size_stat, 0, reweight_variables, features=variables+["evtWeight"], vec_features=vec_variables, verbose=True, normalization_method=normalization_method)
+        ds_full_train_pca, ds_full_validation_pca, ds_full_test_pca, vec_full_train_pca, vec_full_validation_pca, vec_full_test_pca, class_names_pca, class_labels_pca, class_colors_pca, reweight_info_pca = tools.get_sample(input_path, model[N][1], classes, N_signal, split_fractions, load_size_stat, 0, reweight_variables, features=variables+["evtWeight"], vec_features=vec_variables, verbose=True, normalization_method=normalization_method)
     elif pca_transformation == "custom":
-        ds_full_train_pca, ds_full_test_pca, vec_full_train_pca, vec_full_test_pca, class_names_pca, class_labels_pca, class_colors_pca, reweight_info_pca = tools.get_sample(input_path, model[N][1], pca_custom_classes, N_signal, train_frac, load_size_stat, 0, reweight_variables, features=variables+["evtWeight"], vec_features=vec_variables, verbose=True, normalization_method=normalization_method)
+        ds_full_train_pca, ds_full_validation_pca, ds_full_test_pca, vec_full_train_pca, vec_full_validation_pc, vec_full_test_pca, class_names_pca, class_labels_pca, class_colors_pca, reweight_info_pca = tools.get_sample(input_path, model[N][1], pca_custom_classes, N_signal, split_fractions, load_size_stat, 0, reweight_variables, features=variables+["evtWeight"], vec_features=vec_variables, verbose=True, normalization_method=normalization_method)
 
     pca_values = tools.features_pca(ds_full_train_pca, variables, var_names, var_use, stat_values, class_names_pca, class_labels_pca, class_colors_pca, plots_outpath)
 
     stat_values.update(pca_values)
 
+    del ds_full_train_pca, ds_full_validation_pca, ds_full_test_pca, vec_full_train_pca, vec_full_validation_pca, vec_full_test_pca, class_names_pca, class_labels_pca, class_colors_pca
+
 if args.check_flag:
-    tools.check_scalars(ds_full_train, variables, var_names, var_use, var_bins, class_names, class_labels, class_colors, plots_outpath)
     sys.exit()
 
-del ds_full_train, ds_full_test, vec_full_train, vec_full_test, class_names, class_labels, class_colors
+
 
 
 #===============================================================================
@@ -237,10 +243,10 @@ print("------------------------------------------------------------------------"
 start = time.time()
 
 
-class_model, iteration, train_acc, test_acc, train_loss, test_loss, domains_train_acc, domains_test_acc, domains_train_loss, domains_test_loss, feature_score_info = tools.train_model(
+class_model, iteration, train_acc, validation_acc, train_loss, validation_loss, domains_train_acc, domains_validation_acc, domains_train_loss, domains_validation_loss, feature_score_info = tools.train_model(
     input_path,
     N_signal,
-    train_frac,
+    split_fractions,
     load_size_training,
     model[N],
     variables,
@@ -312,16 +318,16 @@ if feature_info:
 #===============================================================================
 # TRAINING INFORMATION
 #===============================================================================
-df_training = pd.DataFrame(list(zip(iteration, train_acc, test_acc, train_loss, test_loss)),columns=["iteration", "train_acc", "test_acc", "train_loss", "test_loss"])
+df_training = pd.DataFrame(list(zip(iteration, train_acc, validation_acc, train_loss, validation_loss)),columns=["iteration", "train_acc", "validation_acc", "train_loss", "validation_loss"])
 df_training.to_csv(os.path.join(model_outpath, 'training.csv'), index=False)
 
-min_loss = np.amin(test_loss)
-position = np.array(iteration[test_loss == min_loss])[0]
+min_loss = np.amin(validation_loss)
+position = np.array(iteration[validation_loss == min_loss])[0]
 
 
 for idom in range(len(domains)):
     plt.plot(iteration, train_acc, "-", color='red', label='Train (Class Accuracy)')
-    plt.plot(iteration, test_acc, "-", color='blue', label='Test (Class Accuracy)')
+    plt.plot(iteration, validation_acc, "-", color='blue', label='Validation (Class Accuracy)')
 
 #--------------------------------------------------------------------------------------------------
 # Accuracy
@@ -333,7 +339,7 @@ gs1 = gs.GridSpec(grid[0], grid[1])
 ax1 = plt.subplot(gs1[0])
 plt.axvline(position, color='grey')
 plt.plot(iteration, train_acc, "-", color='red', label='Train (Class Accuracy)')
-plt.plot(iteration, test_acc, "-", color='blue', label='Test (Class Accuracy)')
+plt.plot(iteration, validation_acc, "-", color='blue', label='Validation (Class Accuracy)')
 plt.axhline(1, color='grey', linestyle='--')
 ax1.set_xlabel("iterations", size=14, horizontalalignment='right', x=1.0)
 ax1.set_ylabel("Accuracy", size=14, horizontalalignment='right', y=1.0)
@@ -364,7 +370,7 @@ for idom in range(len(domains)):
     ax1 = plt.subplot(gs1[0])
     plt.axvline(position, color='grey')
     plt.plot(iteration, domains_train_acc[:,idom], "-", color='red', label='Train (Domain Accuracy)')
-    plt.plot(iteration, domains_test_acc[:,idom], "-", color='blue', label='Test (Domain Accuracy)')
+    plt.plot(iteration, domains_validation_acc[:,idom], "-", color='blue', label='Validation (Domain Accuracy)')
     plt.axhline(1, color='grey', linestyle='--')
     ax1.set_xlabel("iterations", size=14, horizontalalignment='right', x=1.0)
     ax1.set_ylabel("Accuracy", size=14, horizontalalignment='right', y=1.0)
@@ -397,7 +403,7 @@ gs1 = gs.GridSpec(grid[0], grid[1])
 ax2 = plt.subplot(gs1[0])
 plt.axvline(position, color='grey')
 plt.plot(iteration, train_loss, "-", color='red', label='Train (Class Loss)')
-plt.plot(iteration, test_loss, "-", color='blue', label='Test (Class Loss)')
+plt.plot(iteration, validation_loss, "-", color='blue', label='Validation (Class Loss)')
 #plt.yscale('log')
 ax2.set_xlabel("iterations", size=14, horizontalalignment='right', x=1.0)
 ax2.set_ylabel("Loss", size=14, horizontalalignment='right', y=1.0)
@@ -428,7 +434,7 @@ for idom in range(len(domains)):
     ax2 = plt.subplot(gs1[0])
     plt.axvline(position, color='grey')
     plt.plot(iteration, domains_train_loss[:,idom], "-", color='red', label='Train (Domain Loss)')
-    plt.plot(iteration, domains_test_loss[:,idom], "-", color='blue', label='Test (Domain Loss)')
+    plt.plot(iteration, domains_validation_loss[:,idom], "-", color='blue', label='Validation (Domain Loss)')
     #plt.yscale('log')
     ax2.set_xlabel("iterations", size=14, horizontalalignment='right', x=1.0)
     ax2.set_ylabel("Loss", size=14, horizontalalignment='right', y=1.0)
@@ -459,7 +465,7 @@ print("------------------------------------------------------------------------"
 print("Preparing overtraining plots")
 print("------------------------------------------------------------------------")
 i_load = 0
-ds_full_train, ds_full_test, vec_full_train, vec_full_test, class_names, class_labels, class_colors, reweight_info = tools.get_sample(input_path, model[N][1], classes, N_signal, train_frac, load_size_check, i_load, reweight_info, features=variables+["evtWeight"], vec_features=vec_variables)
+ds_full_train, ds_full_validation, ds_full_test, vec_full_train, vec_full_validation, vec_full_test, class_names, class_labels, class_colors, reweight_info = tools.get_sample(input_path, model[N][1], classes, N_signal, split_fractions, load_size_check, i_load, reweight_info, features=variables+["evtWeight"], vec_features=vec_variables)
 
 train_data = tools.process_data(model_type, ds_full_train, vec_full_train, variables, vec_variables, var_use, vec_var_use, stat_values, device, model[N])
 test_data = tools.process_data(model_type, ds_full_test, vec_full_test, variables, vec_variables, var_use, vec_var_use, stat_values, device, model[N])

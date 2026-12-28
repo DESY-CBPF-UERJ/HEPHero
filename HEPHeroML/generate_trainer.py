@@ -95,7 +95,7 @@ with open(trainer_file, "w") as newfile:
     newfile.write("load_size_stat = " + str(sm.load_size_stat) +"\n")
     newfile.write("load_size_training = " + str(sm.load_size_training) +"\n")
     newfile.write("load_size_check = " + str(sm.load_size_check) +"\n")
-    newfile.write("train_frac = " + str(sm.train_frac) +"\n")
+    newfile.write("split_fractions = " + str(sm.split_fractions) +"\n")
     newfile.write("eval_step_size = " + str(sm.eval_step_size) +"\n")
     newfile.write("eval_interval = " + str(sm.eval_interval) +"\n")
     newfile.write("num_max_iterations = " + str(sm.num_max_iterations) +"\n")

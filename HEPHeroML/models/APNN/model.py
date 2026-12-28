@@ -153,9 +153,10 @@ def model_parameters_APNN(param_dict):
 
 
 #==================================================================================================
-def features_stat_APNN(train_data, test_data, variables, var_names, var_use, class_names, class_labels, class_colors, plots_outpath, load_it=None):
+def features_stat_APNN(train_data, validation_data, test_data, variables, var_names, var_use, class_names, class_labels, class_colors, plots_outpath, load_it=None):
 
     train_data = pd.DataFrame.from_dict(train_data)
+    validation_data = pd.DataFrame.from_dict(validation_data)
     test_data = pd.DataFrame.from_dict(test_data)
 
     par_idx = []
@@ -176,29 +177,40 @@ def features_stat_APNN(train_data, test_data, variables, var_names, var_use, cla
     if len(var_use[idx_ref]) == 1:
         train_bkg_len = len(train_data[train_data['class'] != var_use[idx_ref][0]])
         train_param_array = np.array(random.choices(par_points, k=train_bkg_len))
+        validation_bkg_len = len(validation_data[validation_data['class'] != var_use[idx_ref][0]])
+        validation_param_array = np.array(random.choices(par_points, k=validation_bkg_len))
         test_bkg_len = len(test_data[test_data['class'] != var_use[idx_ref][0]])
         test_param_array = np.array(random.choices(par_points, k=test_bkg_len))
         for i in range(par_dim):
             idx_i = par_idx[i]
             train_data.loc[(train_data['class'] != var_use[idx_i][0]), variables[idx_i]] = train_param_array[:,i]
+            validation_data.loc[(validation_data['class'] != var_use[idx_i][0]), variables[idx_i]] = validation_param_array[:,i]
             test_data.loc[(test_data['class'] != var_use[idx_i][0]), variables[idx_i]] = test_param_array[:,i]
+    
     elif len(var_use[idx_ref]) == 2:
         train_bkg_len = len(train_data[(train_data['class'] != var_use[idx_ref][0]) & (train_data['class'] != var_use[idx_ref][1])])
         train_param_array = np.array(random.choices(par_points, k=train_bkg_len))
+        validation_bkg_len = len(validation_data[(validation_data['class'] != var_use[idx_ref][0]) & (validation_data['class'] != var_use[idx_ref][1])])
+        validation_param_array = np.array(random.choices(par_points, k=validation_bkg_len))
         test_bkg_len = len(test_data[(test_data['class'] != var_use[idx_ref][0]) & (test_data['class'] != var_use[idx_ref][1])])
         test_param_array = np.array(random.choices(par_points, k=test_bkg_len))
         for i in range(par_dim):
             idx_i = par_idx[i]
             train_data.loc[(train_data['class'] != var_use[idx_i][0]) & (train_data['class'] != var_use[idx_i][1]), variables[idx_i]] = train_param_array[:,i]
-            test_data.loc[(test_data['class'] != var_use[idx_i][0]) & (test_data['class'] != var_use[idx_i][1]), variables[idx_i]] = test_param_array[:,i] 
+            validation_data.loc[(validation_data['class'] != var_use[idx_i][0]) & (validation_data['class'] != var_use[idx_i][1]), variables[idx_i]] = validation_param_array[:,i] 
+            test_data.loc[(test_data['class'] != var_use[idx_i][0]) & (test_data['class'] != var_use[idx_i][1]), variables[idx_i]] = test_param_array[:,i]
+    
     elif len(var_use[idx_ref]) == 3:
         train_bkg_len = len(train_data[(train_data['class'] != var_use[idx_ref][0]) & (train_data['class'] != var_use[idx_ref][1]) & (train_data['class'] != var_use[idx_ref][2])])
         train_param_array = np.array(random.choices(par_points, k=train_bkg_len))
+        validation_bkg_len = len(validation_data[(validation_data['class'] != var_use[idx_ref][0]) & (validation_data['class'] != var_use[idx_ref][1]) & (validation_data['class'] != var_use[idx_ref][2])])
+        validation_param_array = np.array(random.choices(par_points, k=validation_bkg_len))
         test_bkg_len = len(test_data[(test_data['class'] != var_use[idx_ref][0]) & (test_data['class'] != var_use[idx_ref][1]) & (test_data['class'] != var_use[idx_ref][2])])
         test_param_array = np.array(random.choices(par_points, k=test_bkg_len))
         for i in range(par_dim):
             idx_i = par_idx[i]
             train_data.loc[(train_data['class'] != var_use[idx_i][0]) & (train_data['class'] != var_use[idx_i][1]) & (train_data['class'] != var_use[idx_i][2]), variables[idx_i]] = train_param_array[:,i]
+            validation_data.loc[(validation_data['class'] != var_use[idx_i][0]) & (validation_data['class'] != var_use[idx_i][1]) & (validation_data['class'] != var_use[idx_i][2]), variables[idx_i]] = validation_param_array[:,i] 
             test_data.loc[(test_data['class'] != var_use[idx_i][0]) & (test_data['class'] != var_use[idx_i][1]) & (test_data['class'] != var_use[idx_i][2]), variables[idx_i]] = test_param_array[:,i] 
     
 
@@ -229,8 +241,9 @@ def features_stat_APNN(train_data, test_data, variables, var_names, var_use, cla
         var = variables[ivar]
         bins = np.linspace(mean[ivar]-5*std[ivar],mean[ivar]+5*std[ivar],51)
         for ikey in range(len(class_names)):
-            tools.step_plot( ax1, var, train_data[train_data["class"] == ikey], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True )
-            tools.step_plot( ax1, var, test_data[test_data["class"] == ikey], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='dotted' )
+            tools.step_plot( ax1, var, train_data[train_data["class"] == ikey], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle=':' )
+            tools.step_plot( ax1, var, validation_data[validation_data["class"] == ikey], label=class_labels[ikey]+" (validation)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='--' )
+            tools.step_plot( ax1, var, test_data[test_data["class"] == ikey], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='-' )
         ax1.set_xlabel(var_names[ivar], size=14, horizontalalignment='right', x=1.0)
         ax1.set_ylabel("Events normalized", size=14, horizontalalignment='right', y=1.0)
 

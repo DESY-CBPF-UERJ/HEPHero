@@ -80,26 +80,32 @@ def model_parameters_PartNet(param_dict):
 
 
 #==================================================================================================
-def features_stat_PartNet(train_data, test_data, vec_train_data, vec_test_data, vec_variables, vec_var_names, vec_var_use, class_names, class_labels, class_colors, plots_outpath, load_it=None):
+def features_stat_PartNet(train_data, validation_data, test_data, vec_train_data, vec_validation_data, vec_test_data, vec_variables, vec_var_names, vec_var_use, class_names, class_labels, class_colors, plots_outpath, load_it=None):
 
     vec_train_info = {}
+    vec_validation_info = 
     vec_test_info = {}
     for var in vec_variables:
         vec_train_info[var.split("_")[0]] = vec_train_data[var].shape
+        vec_validation_info[var.split("_")[0]] = vec_validation_data[var].shape
         vec_test_info[var.split("_")[0]] = vec_test_data[var].shape
         vec_train_data[var] = vec_train_data[var].flatten()
+        vec_validation_data[var] = vec_validation_data[var].flatten()
         vec_test_data[var] = vec_test_data[var].flatten()
 
     vec_types = list(vec_train_info.keys())
     vec_train_shapes = list(vec_train_info.values())
+    vec_validation_shapes = list(vec_validation_info.values())
     vec_test_shapes = list(vec_test_info.values())
 
     ds_mask_train = []
+    ds_mask_validation = []
     ds_mask_test = []
     for k in range(len(vec_types)):
         variables_type_k = [var for var in vec_variables if var.split("_")[0] == vec_types[k]]
 
         ds_mask_train.append(np.abs(np.stack([vec_train_data[key] for key in vec_train_data.keys() if key in variables_type_k], axis=1)).sum(axis=1, keepdims=False) != 0)
+        ds_mask_validation.append(np.abs(np.stack([vec_validation_data[key] for key in vec_validation_data.keys() if key in variables_type_k], axis=1)).sum(axis=1, keepdims=False) != 0)
         ds_mask_test.append(np.abs(np.stack([vec_test_data[key] for key in vec_test_data.keys() if key in variables_type_k], axis=1)).sum(axis=1, keepdims=False) != 0)
 
 
@@ -144,11 +150,15 @@ def features_stat_PartNet(train_data, test_data, vec_train_data, vec_test_data, 
 
                     data_var = {vec_variables[ivar]: vec_train_data[vec_variables[ivar]], 'mvaWeight': ((np.ones(vec_train_shapes[k]).T*np.array(train_data["mvaWeight"])).T).flatten(), 'class': ((np.ones(vec_train_shapes[k]).T*np.array(train_data["class"])).T).flatten(), 'mask': ds_mask_train[k]}
                     data_var = pd.DataFrame.from_dict(data_var)
-                    tools.step_plot( ax1, var, data_var[(data_var["class"] == ikey) & (data_var["mask"] != 0)], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True )
+                    tools.step_plot( ax1, var, data_var[(data_var["class"] == ikey) & (data_var["mask"] != 0)], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle=':' )
+
+                    data_var = {vec_variables[ivar]: vec_validation_data[vec_variables[ivar]], 'mvaWeight': ((np.ones(vec_validation_shapes[k]).T*np.array(validation_data["mvaWeight"])).T).flatten(), 'class': ((np.ones(vec_validation_shapes[k]).T*np.array(validation_data["class"])).T).flatten(), 'mask': ds_mask_validation[k]}
+                    data_var = pd.DataFrame.from_dict(data_var)
+                    tools.step_plot( ax1, var, data_var[(data_var["class"] == ikey) & (data_var["mask"] != 0)], label=class_labels[ikey]+" (validation)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='--' )
 
                     data_var = {vec_variables[ivar]: vec_test_data[vec_variables[ivar]], 'mvaWeight': ((np.ones(vec_test_shapes[k]).T*np.array(test_data["mvaWeight"])).T).flatten(), 'class': ((np.ones(vec_test_shapes[k]).T*np.array(test_data["class"])).T).flatten(), 'mask': ds_mask_test[k]}
                     data_var = pd.DataFrame.from_dict(data_var)
-                    tools.step_plot( ax1, var, data_var[(data_var["class"] == ikey) & (data_var["mask"] != 0)], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='dotted' )
+                    tools.step_plot( ax1, var, data_var[(data_var["class"] == ikey) & (data_var["mask"] != 0)], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='-' )
 
                     del data_var
 

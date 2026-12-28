@@ -135,9 +135,10 @@ def model_parameters_NN(param_dict):
 
 
 #==================================================================================================
-def features_stat_NN(train_data, test_data, variables, var_names, class_names, class_labels, class_colors, plots_outpath, load_it=None):
+def features_stat_NN(train_data, validation_data, test_data, variables, var_names, class_names, class_labels, class_colors, plots_outpath, load_it=None):
 
     train_data = pd.DataFrame.from_dict(train_data)
+    validation_data = pd.DataFrame.from_dict(validation_data)
     test_data = pd.DataFrame.from_dict(test_data)
 
     mean = []
@@ -165,8 +166,9 @@ def features_stat_NN(train_data, test_data, variables, var_names, class_names, c
         var = variables[ivar]
         bins = np.linspace(mean[ivar]-5*std[ivar],mean[ivar]+5*std[ivar],101)
         for ikey in range(len(class_names)):
-            tools.step_plot( ax1, var, train_data[train_data["class"] == ikey], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True )
-            tools.step_plot( ax1, var, test_data[test_data["class"] == ikey], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='dotted' )
+            tools.step_plot( ax1, var, train_data[train_data["class"] == ikey], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle=':' )
+            tools.step_plot( ax1, var, validation_data[validation_data["class"] == ikey], label=class_labels[ikey]+" (validation)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='--' )
+            tools.step_plot( ax1, var, test_data[test_data["class"] == ikey], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='-' )
         ax1.set_xlabel(var_names[ivar], size=14, horizontalalignment='right', x=1.0)
         ax1.set_ylabel("Events normalized", size=14, horizontalalignment='right', y=1.0)
 

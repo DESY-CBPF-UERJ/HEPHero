@@ -526,7 +526,7 @@ def model_parameters_DANN(param_dict):
 
 
 #==================================================================================================
-def features_stat_DANN(train_data, test_data, variables, var_names, class_names, class_labels, class_colors, plots_outpath, load_it=None):
+def features_stat_DANN(train_data, validation_data, test_data, variables, var_names, class_names, class_labels, class_colors, plots_outpath, load_it=None):
 
     train_data = pd.DataFrame.from_dict(train_data)
     test_data = pd.DataFrame.from_dict(test_data)

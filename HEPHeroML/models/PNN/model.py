@@ -136,10 +136,11 @@ def model_parameters_PNN(param_dict):
 
 
 #==================================================================================================
-def features_stat_PNN(train_data, test_data, variables, var_names, var_use, class_names, class_labels, class_colors, plots_outpath, load_it=None):
+def features_stat_PNN(train_data, validation_data, test_data, variables, var_names, var_use, class_names, class_labels, class_colors, plots_outpath, load_it=None):
 
     train_data = pd.DataFrame.from_dict(train_data)
     test_data = pd.DataFrame.from_dict(test_data)
+    validation_data = pd.DataFrame.from_dict(validation_data)
 
     par_idx = []
     par_dim = 0
@@ -165,11 +166,15 @@ def features_stat_PNN(train_data, test_data, variables, var_names, var_use, clas
         if len(var_use[idx]) == 1:
             train_bkg_len = len(train_data[train_data['class'] != var_use[idx][0]])
             train_data.loc[train_data['class'] != var_use[idx][0], variables[idx]] = np.array(random.choices(par_points, k=train_bkg_len))
+            validation_bkg_len = len(validation_data[validation_data['class'] != var_use[idx][0]])
+            validation_data.loc[validation_data['class'] != var_use[idx][0], variables[idx]] = np.array(random.choices(par_points, k=validation_bkg_len))
             test_bkg_len = len(test_data[test_data['class'] != var_use[idx][0]])
             test_data.loc[test_data['class'] != var_use[idx][0], variables[idx]] = np.array(random.choices(par_points, k=test_bkg_len))
         elif len(var_use[idx]) == 2:
             train_bkg_len = len(train_data[(train_data['class'] != var_use[idx][0]) & (train_data['class'] != var_use[idx][1])])
             train_data.loc[(train_data['class'] != var_use[idx][0]) & (train_data['class'] != var_use[idx][1]), variables[idx]] = np.array(random.choices(par_points, k=train_bkg_len))
+            validation_bkg_len = len(validation_data[(validation_data['class'] != var_use[idx][0]) & (validation_data['class'] != var_use[idx][1])])
+            validation_data.loc[(validation_data['class'] != var_use[idx][0]) & (validation_data['class'] != var_use[idx][1]), variables[idx]] = np.array(random.choices(par_points, k=validation_bkg_len))
             test_bkg_len = len(test_data[(test_data['class'] != var_use[idx][0]) & (test_data['class'] != var_use[idx][1])])
             test_data.loc[(test_data['class'] != var_use[idx][0]) & (test_data['class'] != var_use[idx][1]), variables[idx]] = np.array(random.choices(par_points, k=test_bkg_len))
 
@@ -185,6 +190,10 @@ def features_stat_PNN(train_data, test_data, variables, var_names, var_use, clas
             param_array = np.array(random.choices(par_points, k=train_bkg_len))
             train_data.loc[(train_data['class'] != var_use[idx1][0]), variables[idx1]] = param_array[:,0]
             train_data.loc[(train_data['class'] != var_use[idx2][0]), variables[idx2]] = param_array[:,1]
+            validation_bkg_len = len(validation_data[validation_data['class'] != var_use[idx1][0]])
+            param_array = np.array(random.choices(par_points, k=validation_bkg_len))
+            validation_data.loc[(validation_data['class'] != var_use[idx1][0]), variables[idx1]] = param_array[:,0]
+            validation_data.loc[(validation_data['class'] != var_use[idx2][0]), variables[idx2]] = param_array[:,1]
             test_bkg_len = len(test_data[test_data['class'] != var_use[idx1][0]])
             param_array = np.array(random.choices(par_points, k=test_bkg_len))
             test_data.loc[(test_data['class'] != var_use[idx1][0]), variables[idx1]] = param_array[:,0]
@@ -194,6 +203,10 @@ def features_stat_PNN(train_data, test_data, variables, var_names, var_use, clas
             param_array = np.array(random.choices(par_points, k=train_bkg_len))
             train_data.loc[(train_data['class'] != var_use[idx1][0]) & (train_data['class'] != var_use[idx1][1]), variables[idx1]] = param_array[:,0]
             train_data.loc[(train_data['class'] != var_use[idx2][0]) & (train_data['class'] != var_use[idx2][1]), variables[idx2]] = param_array[:,1]
+            validation_bkg_len = len(validation_data[validation_data['class'] != var_use[idx1][0]])
+            param_array = np.array(random.choices(par_points, k=validation_bkg_len))
+            validation_data.loc[(validation_data['class'] != var_use[idx1][0]) & (validation_data['class'] != var_use[idx1][1]), variables[idx1]] = param_array[:,0]
+            validation_data.loc[(validation_data['class'] != var_use[idx2][0]) & (validation_data['class'] != var_use[idx2][1]), variables[idx2]] = param_array[:,1]
             test_bkg_len = len(test_data[test_data['class'] != var_use[idx1][0]])
             param_array = np.array(random.choices(par_points, k=test_bkg_len))
             test_data.loc[(test_data['class'] != var_use[idx1][0]) & (test_data['class'] != var_use[idx1][1]), variables[idx1]] = param_array[:,0]
@@ -227,8 +240,9 @@ def features_stat_PNN(train_data, test_data, variables, var_names, var_use, clas
         var = variables[ivar]
         bins = np.linspace(mean[ivar]-5*std[ivar],mean[ivar]+5*std[ivar],51)
         for ikey in range(len(class_names)):
-            tools.step_plot( ax1, var, train_data[train_data["class"] == ikey], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True )
-            tools.step_plot( ax1, var, test_data[test_data["class"] == ikey], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='dotted' )
+            tools.step_plot( ax1, var, train_data[train_data["class"] == ikey], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle=':' )
+            tools.step_plot( ax1, var, validation_data[validation_data["class"] == ikey], label=class_labels[ikey]+" (validation)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='--' )
+            tools.step_plot( ax1, var, test_data[test_data["class"] == ikey], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='-' )
         ax1.set_xlabel(var_names[ivar], size=14, horizontalalignment='right', x=1.0)
         ax1.set_ylabel("Events normalized", size=14, horizontalalignment='right', y=1.0)
 

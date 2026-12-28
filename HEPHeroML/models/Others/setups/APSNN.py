@@ -44,7 +44,7 @@ batch_size = [1000, 500]
 load_size_stat = 120000
 load_size_training = 100000
 num_load_for_check = 4 # It must be smaller or equal to the maximum nSlices
-train_frac = 0.5
+split_fractions = [0.7, 0.15, 0.15]
 eval_step_size = 250
 eval_interval = 20
 num_max_iterations = 10000
@@ -85,11 +85,11 @@ classes = {
 "Signal_sample": [[
     "Zto2Q_PTQQ-100to200",
     "Zto2Q_PTQQ-200to400"
-    ], "scalars", 'equal', "Signal", "green"],
+    ], 'equal', "Signal", "green"],
 "Background": [[
     "QCD_PT-15to30",
     "QCD_PT-30to50"
-    ], "scalars", 'equal', "Background", "red"],
+    ], 'equal', "Background", "red"],
 }
 
 

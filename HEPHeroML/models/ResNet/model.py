@@ -57,7 +57,7 @@ def model_parameters_ResNet(param_dict):
 
 
 #==================================================================================================
-def features_stat_ResNet(train_data, test_data, vec_train_data, vec_test_data, vec_variables, vec_var_names, class_names, class_labels, class_colors, plots_outpath, parameters, load_it=None):
+def features_stat_ResNet(train_data, validation_data, test_data, vec_train_data, vec_validation_data, vec_test_data, vec_variables, vec_var_names, class_names, class_labels, class_colors, plots_outpath, parameters, load_it=None):
 
     n_kin_features = parameters[7][5]
     n_obj_types = len(vec_variables)
@@ -70,6 +70,8 @@ def features_stat_ResNet(train_data, test_data, vec_train_data, vec_test_data, v
     
     position_train_data = {}
     tlorentz_train_data = {}
+    position_validation_data = {}
+    tlorentz_validation_data = {}
     position_test_data = {}
     tlorentz_test_data = {}
     n_nonzero_entries = 0
@@ -79,38 +81,45 @@ def features_stat_ResNet(train_data, test_data, vec_train_data, vec_test_data, v
         entry_size = 2 + n_kin_features 
         n_obj = int(dim2/entry_size)
         vec_train_data[vecvar] = vec_train_data[vecvar].reshape(-1, n_obj, entry_size)
+        vec_validation_data[vecvar] = vec_validation_data[vecvar].reshape(-1, n_obj, entry_size)
         vec_test_data[vecvar] = vec_test_data[vecvar].reshape(-1, n_obj, entry_size)
 
         position_train_data[vecvar] = vec_train_data[vecvar][:,:,0:2]
         tlorentz_train_data[vecvar] = vec_train_data[vecvar][:,:,2:entry_size]
         del vec_train_data[vecvar]
+        position_validation_data[vecvar] = vec_validation_data[vecvar][:,:,0:2]
+        tlorentz_validation_data[vecvar] = vec_validation_data[vecvar][:,:,2:entry_size]
+        del vec_validation_data[vecvar]
         position_test_data[vecvar] = vec_test_data[vecvar][:,:,0:2]
         tlorentz_test_data[vecvar] = vec_test_data[vecvar][:,:,2:entry_size]
         del vec_test_data[vecvar]
 
         tlorentz_train_data[vecvar][tlorentz_train_data[vecvar] == 0.] = 1
+        tlorentz_validation_data[vecvar][tlorentz_validation_data[vecvar] == 0.] = 1
         tlorentz_test_data[vecvar][tlorentz_test_data[vecvar] == 0.] = 1
 
         tlorentz_train_data[vecvar] = np.log10(np.absolute(tlorentz_train_data[vecvar]))
+        tlorentz_validation_data[vecvar] = np.log10(np.absolute(tlorentz_validation_data[vecvar]))
         tlorentz_test_data[vecvar] = np.log10(np.absolute(tlorentz_test_data[vecvar]))
 
-        n_nonzero_entries += np.count_nonzero(tlorentz_train_data[vecvar]) + np.count_nonzero(tlorentz_test_data[vecvar])
-        sum_entry_values += tlorentz_train_data[vecvar].sum() + tlorentz_test_data[vecvar].sum()
-
+        n_nonzero_entries += np.count_nonzero(tlorentz_train_data[vecvar]) + np.count_nonzero(tlorentz_validation_data[vecvar]) + np.count_nonzero(tlorentz_test_data[vecvar])
+        sum_entry_values += tlorentz_train_data[vecvar].sum() + tlorentz_validation_data[vecvar].sum() + tlorentz_test_data[vecvar].sum()
         
         position_train_data[vecvar][:,:,0] = (position_train_data[vecvar][:,:,0]+phi_cut)*(1/((2*phi_cut)/n_pixels_phi))
+        position_validation_data[vecvar][:,:,0] = (position_validation_data[vecvar][:,:,0]+phi_cut)*(1/((2*phi_cut)/n_pixels_phi))
         position_test_data[vecvar][:,:,0] = (position_test_data[vecvar][:,:,0]+phi_cut)*(1/((2*phi_cut)/n_pixels_phi))
 
         position_train_data[vecvar][:,:,1] = (position_train_data[vecvar][:,:,1]+eta_cut)*(1/((2*eta_cut)/n_pixels_eta))
+        position_validation_data[vecvar][:,:,1] = (position_validation_data[vecvar][:,:,1]+eta_cut)*(1/((2*eta_cut)/n_pixels_eta))
         position_test_data[vecvar][:,:,1] = (position_test_data[vecvar][:,:,1]+eta_cut)*(1/((2*eta_cut)/n_pixels_eta))
 
         position_train_data[vecvar] = position_train_data[vecvar].astype(np.uint8)
+        position_validation_data[vecvar] = position_validation_data[vecvar].astype(np.uint8)
         position_test_data[vecvar] = position_test_data[vecvar].astype(np.uint8)
 
         tlorentz_train_data[vecvar] = tlorentz_train_data[vecvar].astype(np.float16)
+        tlorentz_validation_data[vecvar] = tlorentz_validation_data[vecvar].astype(np.float16)
         tlorentz_test_data[vecvar] = tlorentz_test_data[vecvar].astype(np.float16)
-    
-
     
     
     #print("position_train_data", position_train_data["lightJet_vector"][0:3,:,:])
@@ -137,10 +146,13 @@ def features_stat_ResNet(train_data, test_data, vec_train_data, vec_test_data, v
     else:
         cpu_count -= 2
 
-
     with concurrent.futures.ProcessPoolExecutor(max_workers=cpu_count) as executor:
         image_train_data_list = list(executor.map(get_image_data, range(n_obj_types), repeat(vec_variables), repeat(tlorentz_train_data), repeat(position_train_data), repeat(phi_cut), repeat(n_pixels_phi), repeat(eta_cut), repeat(n_pixels_eta)))
     image_train_data = np.concatenate(image_train_data_list, axis=0)
+
+    with concurrent.futures.ProcessPoolExecutor(max_workers=cpu_count) as executor:
+        image_validation_data_list = list(executor.map(get_image_data, range(n_obj_types), repeat(vec_variables), repeat(tlorentz_validation_data), repeat(position_validation_data), repeat(phi_cut), repeat(n_pixels_phi), repeat(eta_cut), repeat(n_pixels_eta)))
+    image_validation_data = np.concatenate(image_validation_data_list, axis=0)
 
     with concurrent.futures.ProcessPoolExecutor(max_workers=cpu_count) as executor:
         image_test_data_list = list(executor.map(get_image_data, range(n_obj_types), repeat(vec_variables), repeat(tlorentz_test_data), repeat(position_test_data), repeat(phi_cut), repeat(n_pixels_phi), repeat(eta_cut), repeat(n_pixels_eta)))
@@ -164,6 +176,23 @@ def features_stat_ResNet(train_data, test_data, vec_train_data, vec_test_data, v
                         #ieta = int((eta+eta_cut)/step_eta)
                         image_train_data[-1][ievt,ieta,iphi] = value
 
+    image_validation_data = []
+    for vecvar in vec_variables:
+        for itl in range(n_kin_features):
+            dim1, dim2, dim3 = tlorentz_validation_data[vecvar].shape
+            image_validation_data.append(np.zeros((dim1,n_pixels_eta,n_pixels_phi)))
+            for ievt in range(dim1): # paralell processing
+                for iobj in range(dim2):
+                    if tlorentz_validation_data[vecvar][ievt,iobj,:].sum() != 0:
+                        value = tlorentz_validation_data[vecvar][ievt,iobj,itl]
+                        iphi = position_validation_data[vecvar][ievt,iobj,0]
+                        #step_phi = (2*phi_cut)/n_pixels_phi
+                        #iphi = int((phi+phi_cut)/step_phi)
+                        ieta = position_validation_data[vecvar][ievt,iobj,1]
+                        #step_eta = (2*eta_cut)/n_pixels_eta
+                        #ieta = int((eta+eta_cut)/step_eta)
+                        image_validation_data[-1][ievt,ieta,iphi] = value
+
     image_test_data = []
     for vecvar in vec_variables:
         for itl in range(n_kin_features):
@@ -183,12 +212,15 @@ def features_stat_ResNet(train_data, test_data, vec_train_data, vec_test_data, v
     
 
     image_train_data = np.array(image_train_data, dtype=np.float16)
+    image_validation_data = np.array(image_validation_data, dtype=np.float16)
     image_test_data = np.array(image_test_data, dtype=np.float16)
 
     image_train_data = np.transpose(image_train_data, axes=[1, 0, 2, 3])
+    image_validation_data = np.transpose(image_validation_data, axes=[1, 0, 2, 3])
     image_test_data = np.transpose(image_test_data, axes=[1, 0, 2, 3])
     
     print("image_train_data", image_train_data.shape)
+    print("image_validation_data", image_validation_data.shape)
     print("image_test_data", image_test_data.shape)
     #print("image_train_data", image_train_data[0:1,:,:,:])
 
@@ -210,15 +242,23 @@ def features_stat_ResNet(train_data, test_data, vec_train_data, vec_test_data, v
                 train_mvaW_array = train_mvaW_array[:,:,itl][train_var_array[:,:,0] > 0]
                 train_var_array = train_var_array[:,:,itl][train_var_array[:,:,0] > 0]
                 df_train_var = {tlvar: train_var_array, 'mvaWeight': train_mvaW_array}
-                tools.step_plot( ax1, tlvar, df_train_var, label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True )
+                tools.step_plot( ax1, tlvar, df_train_var, label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle=':' )
                 
+                validation_var_array = tlorentz_validation_data[vecvar][validation_data["class"] == ikey]
+                validation_mvaW_array = validation_data["mvaWeight"][validation_data["class"] == ikey]
+                validation_mvaW_array = np.transpose(np.transpose(np.ones_like(validation_var_array), axes=[1, 2, 0])*np.array(validation_mvaW_array), axes=[2, 0, 1])          
+                validation_mvaW_array = validation_mvaW_array[:,:,itl][validation_var_array[:,:,0] > 0]
+                validation_var_array = validation_var_array[:,:,itl][validation_var_array[:,:,0] > 0]
+                df_validation_var = {tlvar: validation_var_array, 'mvaWeight': validation_mvaW_array}
+                tools.step_plot( ax1, tlvar, df_validation_var, label=class_labels[ikey]+" (validation)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='--' )
+
                 test_var_array = tlorentz_test_data[vecvar][test_data["class"] == ikey]
                 test_mvaW_array = test_data["mvaWeight"][test_data["class"] == ikey]
                 test_mvaW_array = np.transpose(np.transpose(np.ones_like(test_var_array), axes=[1, 2, 0])*np.array(test_mvaW_array), axes=[2, 0, 1])          
                 test_mvaW_array = test_mvaW_array[:,:,itl][test_var_array[:,:,0] > 0]
                 test_var_array = test_var_array[:,:,itl][test_var_array[:,:,0] > 0]
                 df_test_var = {tlvar: test_var_array, 'mvaWeight': test_mvaW_array}
-                tools.step_plot( ax1, tlvar, df_test_var, label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='dotted' )
+                tools.step_plot( ax1, tlvar, df_test_var, label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='-' )
                 
                 
             ax1.set_xlabel(tlvar, size=14, horizontalalignment='right', x=1.0)
