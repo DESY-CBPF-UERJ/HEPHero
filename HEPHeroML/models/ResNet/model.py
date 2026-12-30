@@ -237,28 +237,28 @@ def features_stat_ResNet(train_data, validation_data, test_data, vec_train_data,
             for ikey in range(len(class_names)):
 
                 train_var_array = tlorentz_train_data[vecvar][train_data["class"] == ikey]
-                train_mvaW_array = train_data["mvaWeight"][train_data["class"] == ikey]
+                train_mvaW_array = train_data["statWeight"][train_data["class"] == ikey]
                 train_mvaW_array = np.transpose(np.transpose(np.ones_like(train_var_array), axes=[1, 2, 0])*np.array(train_mvaW_array), axes=[2, 0, 1])          
                 train_mvaW_array = train_mvaW_array[:,:,itl][train_var_array[:,:,0] > 0]
                 train_var_array = train_var_array[:,:,itl][train_var_array[:,:,0] > 0]
-                df_train_var = {tlvar: train_var_array, 'mvaWeight': train_mvaW_array}
-                tools.step_plot( ax1, tlvar, df_train_var, label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle=':' )
+                df_train_var = {tlvar: train_var_array, 'statWeight': train_mvaW_array}
+                tools.step_plot( ax1, tlvar, df_train_var, label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="statWeight", bins=bins, error=True, linestyle=':' )
                 
                 validation_var_array = tlorentz_validation_data[vecvar][validation_data["class"] == ikey]
-                validation_mvaW_array = validation_data["mvaWeight"][validation_data["class"] == ikey]
+                validation_mvaW_array = validation_data["statWeight"][validation_data["class"] == ikey]
                 validation_mvaW_array = np.transpose(np.transpose(np.ones_like(validation_var_array), axes=[1, 2, 0])*np.array(validation_mvaW_array), axes=[2, 0, 1])          
                 validation_mvaW_array = validation_mvaW_array[:,:,itl][validation_var_array[:,:,0] > 0]
                 validation_var_array = validation_var_array[:,:,itl][validation_var_array[:,:,0] > 0]
-                df_validation_var = {tlvar: validation_var_array, 'mvaWeight': validation_mvaW_array}
-                tools.step_plot( ax1, tlvar, df_validation_var, label=class_labels[ikey]+" (validation)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='--' )
+                df_validation_var = {tlvar: validation_var_array, 'statWeight': validation_mvaW_array}
+                tools.step_plot( ax1, tlvar, df_validation_var, label=class_labels[ikey]+" (validation)", color=class_colors[ikey], weight="statWeight", bins=bins, error=True, linestyle='--' )
 
                 test_var_array = tlorentz_test_data[vecvar][test_data["class"] == ikey]
-                test_mvaW_array = test_data["mvaWeight"][test_data["class"] == ikey]
+                test_mvaW_array = test_data["statWeight"][test_data["class"] == ikey]
                 test_mvaW_array = np.transpose(np.transpose(np.ones_like(test_var_array), axes=[1, 2, 0])*np.array(test_mvaW_array), axes=[2, 0, 1])          
                 test_mvaW_array = test_mvaW_array[:,:,itl][test_var_array[:,:,0] > 0]
                 test_var_array = test_var_array[:,:,itl][test_var_array[:,:,0] > 0]
-                df_test_var = {tlvar: test_var_array, 'mvaWeight': test_mvaW_array}
-                tools.step_plot( ax1, tlvar, df_test_var, label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='-' )
+                df_test_var = {tlvar: test_var_array, 'statWeight': test_mvaW_array}
+                tools.step_plot( ax1, tlvar, df_test_var, label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="statWeight", bins=bins, error=True, linestyle='-' )
                 
                 
             ax1.set_xlabel(tlvar, size=14, horizontalalignment='right', x=1.0)
@@ -314,7 +314,7 @@ def update_ResNet(model, optimizer_params, criterion, parameters, batch_data, de
         y = torch.IntTensor(data_y_b).view(-1,1)
         image_data_ext = torch.FloatTensor(image_data_ext)
 
-    image_data_ext.requires_grad=True
+    #image_data_ext.requires_grad=True
     yhat = model(image_data_ext)
 
     loss = criterion(y, yhat, w, device=device)
@@ -339,7 +339,7 @@ def process_data_ResNet(scalar_var, vector_var, vec_variables, parameters):
     
     scalar_var = pd.DataFrame.from_dict(scalar_var)
     data_y = np.array(scalar_var['class']).ravel()
-    data_w = np.array(scalar_var['mvaWeight']).ravel()
+    data_w = np.array(scalar_var['mlWeight']).ravel()
 
     position_data = {}
     tlorentz_data = {}
@@ -428,21 +428,22 @@ def process_data_ResNet(scalar_var, vector_var, vec_variables, parameters):
 
 
 #==================================================================================================
-def evaluate_ResNet(input_data, model, i_eval, eval_step_size, criterion, parameters, device, mode):
+def evaluate_ResNet(input_data, model, i_eval, load_step_eval, criterion, parameters, device, mode):
     
     image_data_ext, data_y, data_w = input_data
 
-    n_eval_steps = int(len(data_w)/eval_step_size) + 1
-    last_eval_step = len(data_w)%eval_step_size
+    n_eval_steps = int(len(data_w)/load_step_eval) + 1
+    last_eval_step = len(data_w)%load_step_eval
+    total_w_sum = data_w.sum()
 
     if i_eval < n_eval_steps-1:
-        eval_image_data_ext = image_data_ext[i_eval*eval_step_size:(i_eval+1)*eval_step_size,:,:,:]
-        eval_data_y = data_y[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
-        eval_data_w = data_w[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
+        eval_image_data_ext = image_data_ext[i_eval*load_step_eval:(i_eval+1)*load_step_eval,:,:,:]
+        eval_data_y = data_y[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
+        eval_data_w = data_w[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
     elif last_eval_step > 0:
-        eval_image_data_ext = image_data_ext[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step,:,:,:]
-        eval_data_y = data_y[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
-        eval_data_w = data_w[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
+        eval_image_data_ext = image_data_ext[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step,:,:,:]
+        eval_data_y = data_y[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
+        eval_data_w = data_w[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
     else:
         return None
 
@@ -457,6 +458,7 @@ def evaluate_ResNet(input_data, model, i_eval, eval_step_size, criterion, parame
 
     elif mode == "metric":
         eval_data_w_sum = eval_data_w.sum()
+        eval_data_w = eval_data_w * (total_w_sum/eval_data_w_sum)
         data_loss_i = eval_data_w_sum*criterion(torch.IntTensor(eval_data_y).view(-1,1), eval_data_yhat, torch.FloatTensor(eval_data_w).view(-1,1)).item()
         if parameters[4] == 'cce':
             data_acc_i = eval_data_w_sum*np.average(eval_data_y == eval_data_yhat.max(1)[1].numpy(), weights=eval_data_w)
@@ -468,11 +470,11 @@ def evaluate_ResNet(input_data, model, i_eval, eval_step_size, criterion, parame
 
 
 #==================================================================================================
-def feature_score_ResNet(input_data, model, min_loss, eval_step_size, criterion, parameters, vec_variables, vec_var_names, device):
+def feature_score_ResNet(input_data, model, min_loss, load_step_eval, criterion, parameters, vec_variables, vec_var_names, device):
 
     n_kin_features = parameters[7][5]
 
-    n_eval_steps = int(len(input_data[-1])/eval_step_size) + 1
+    n_eval_steps = int(len(input_data[-1])/load_step_eval) + 1
     data_w_sum = input_data[-1].sum()
 
     np.set_printoptions(threshold=sys.maxsize)
@@ -503,7 +505,7 @@ def feature_score_ResNet(input_data, model, min_loss, eval_step_size, criterion,
     
                 data_loss_i = 0
                 for i_eval in range(n_eval_steps):
-                    i_eval_output = evaluate_ResNet(shuffled_data, model, i_eval, eval_step_size, criterion, parameters, device, mode="metric")
+                    i_eval_output = evaluate_ResNet(shuffled_data, model, i_eval, load_step_eval, criterion, parameters, device, mode="metric")
                     if i_eval_output is None:
                         continue
                     else:

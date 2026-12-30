@@ -201,20 +201,20 @@ def features_stat_M2CNN(train_data, test_data, vec_train_data, vec_test_data, ve
             for ikey in range(len(class_names)):
 
                 train_var_array = tlorentz_train_data[vecvar][train_data["class"] == ikey]
-                train_mvaW_array = train_data["mvaWeight"][train_data["class"] == ikey]
+                train_mvaW_array = train_data["mlWeight"][train_data["class"] == ikey]
                 train_mvaW_array = np.transpose(np.transpose(np.ones_like(train_var_array), axes=[1, 2, 0])*np.array(train_mvaW_array), axes=[2, 0, 1])          
                 train_mvaW_array = train_mvaW_array[:,:,itl][train_var_array[:,:,0] > 0]
                 train_var_array = train_var_array[:,:,itl][train_var_array[:,:,0] > 0]
-                df_train_var = {tlvar: train_var_array, 'mvaWeight': train_mvaW_array}
-                tools.step_plot( ax1, tlvar, df_train_var, label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True )
+                df_train_var = {tlvar: train_var_array, 'mlWeight': train_mvaW_array}
+                tools.step_plot( ax1, tlvar, df_train_var, label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mlWeight", bins=bins, error=True )
                 
                 test_var_array = tlorentz_test_data[vecvar][test_data["class"] == ikey]
-                test_mvaW_array = test_data["mvaWeight"][test_data["class"] == ikey]
+                test_mvaW_array = test_data["mlWeight"][test_data["class"] == ikey]
                 test_mvaW_array = np.transpose(np.transpose(np.ones_like(test_var_array), axes=[1, 2, 0])*np.array(test_mvaW_array), axes=[2, 0, 1])          
                 test_mvaW_array = test_mvaW_array[:,:,itl][test_var_array[:,:,0] > 0]
                 test_var_array = test_var_array[:,:,itl][test_var_array[:,:,0] > 0]
-                df_test_var = {tlvar: test_var_array, 'mvaWeight': test_mvaW_array}
-                tools.step_plot( ax1, tlvar, df_test_var, label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='dotted' )
+                df_test_var = {tlvar: test_var_array, 'mlWeight': test_mvaW_array}
+                tools.step_plot( ax1, tlvar, df_test_var, label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mlWeight", bins=bins, error=True, linestyle='dotted' )
                 
                 
             ax1.set_xlabel(tlvar, size=14, horizontalalignment='right', x=1.0)
@@ -294,7 +294,7 @@ def process_data_M2CNN(scalar_var, vector_var, vec_variables, parameters):
     
     scalar_var = pd.DataFrame.from_dict(scalar_var)
     data_y = np.array(scalar_var['class']).ravel()
-    data_w = np.array(scalar_var['mvaWeight']).ravel()
+    data_w = np.array(scalar_var['mlWeight']).ravel()
 
     position_data = {}
     tlorentz_data = {}
@@ -382,21 +382,21 @@ def process_data_M2CNN(scalar_var, vector_var, vec_variables, parameters):
 
 
 #==================================================================================================
-def evaluate_M2CNN(input_data, model, i_eval, eval_step_size, criterion, parameters, device, mode):
+def evaluate_M2CNN(input_data, model, i_eval, load_step_eval, criterion, parameters, device, mode):
     
     image_data_ext, data_y, data_w = input_data
 
-    n_eval_steps = int(len(data_w)/eval_step_size) + 1
-    last_eval_step = len(data_w)%eval_step_size
+    n_eval_steps = int(len(data_w)/load_step_eval) + 1
+    last_eval_step = len(data_w)%load_step_eval
 
     if i_eval < n_eval_steps-1:
-        eval_image_data_ext = image_data_ext[i_eval*eval_step_size:(i_eval+1)*eval_step_size,:,:,:]
-        eval_data_y = data_y[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
-        eval_data_w = data_w[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
+        eval_image_data_ext = image_data_ext[i_eval*load_step_eval:(i_eval+1)*load_step_eval,:,:,:]
+        eval_data_y = data_y[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
+        eval_data_w = data_w[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
     elif last_eval_step > 0:
-        eval_image_data_ext = image_data_ext[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step,:,:,:]
-        eval_data_y = data_y[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
-        eval_data_w = data_w[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
+        eval_image_data_ext = image_data_ext[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step,:,:,:]
+        eval_data_y = data_y[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
+        eval_data_w = data_w[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
     else:
         return None
 
@@ -422,9 +422,9 @@ def evaluate_M2CNN(input_data, model, i_eval, eval_step_size, criterion, paramet
 
 
 #==================================================================================================
-def feature_score_M2CNN(input_data, model, min_loss, eval_step_size, criterion, parameters, vec_variables, vec_var_names, device):
+def feature_score_M2CNN(input_data, model, min_loss, load_step_eval, criterion, parameters, vec_variables, vec_var_names, device):
 
-    n_eval_steps = int(len(input_data[-1])/eval_step_size) + 1
+    n_eval_steps = int(len(input_data[-1])/load_step_eval) + 1
     data_w_sum = input_data[-1].sum()
 
     tl_name = ["logE", "logPx", "logPy", "logPz"]
@@ -456,7 +456,7 @@ def feature_score_M2CNN(input_data, model, min_loss, eval_step_size, criterion, 
     
                 data_loss_i = 0
                 for i_eval in range(n_eval_steps):
-                    i_eval_output = evaluate_M2CNN(shuffled_data, model, i_eval, eval_step_size, criterion, parameters, device, mode="metric")
+                    i_eval_output = evaluate_M2CNN(shuffled_data, model, i_eval, load_step_eval, criterion, parameters, device, mode="metric")
                     if i_eval_output is None:
                         continue
                     else:

@@ -217,7 +217,7 @@ def features_stat_PNN(train_data, validation_data, test_data, variables, var_nam
     std = []
     dim = len(variables)
     for i in range(len(variables)):
-        weighted_stats = DescrStatsW(train_data[variables[i]], weights=train_data["mvaWeight"], ddof=0)
+        weighted_stats = DescrStatsW(train_data[variables[i]], weights=train_data["statWeight"], ddof=0)
         mean.append(weighted_stats.mean)
         std.append(weighted_stats.std)
     np.set_printoptions(legacy='1.25')
@@ -240,9 +240,9 @@ def features_stat_PNN(train_data, validation_data, test_data, variables, var_nam
         var = variables[ivar]
         bins = np.linspace(mean[ivar]-5*std[ivar],mean[ivar]+5*std[ivar],51)
         for ikey in range(len(class_names)):
-            tools.step_plot( ax1, var, train_data[train_data["class"] == ikey], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle=':' )
-            tools.step_plot( ax1, var, validation_data[validation_data["class"] == ikey], label=class_labels[ikey]+" (validation)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='--' )
-            tools.step_plot( ax1, var, test_data[test_data["class"] == ikey], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='-' )
+            tools.step_plot( ax1, var, train_data[train_data["class"] == ikey], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="statWeight", bins=bins, error=True, linestyle=':' )
+            tools.step_plot( ax1, var, validation_data[validation_data["class"] == ikey], label=class_labels[ikey]+" (validation)", color=class_colors[ikey], weight="statWeight", bins=bins, error=True, linestyle='--' )
+            tools.step_plot( ax1, var, test_data[test_data["class"] == ikey], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="statWeight", bins=bins, error=True, linestyle='-' )
         ax1.set_xlabel(var_names[ivar], size=14, horizontalalignment='right', x=1.0)
         ax1.set_ylabel("Events normalized", size=14, horizontalalignment='right', y=1.0)
 
@@ -336,7 +336,6 @@ def update_PNN(model, optimizer_params, criterion, parameters, batch_data, stat_
         x = torch.FloatTensor(data_x_b)
         y = torch.IntTensor(data_y_b).view(-1,1)
 
-    x.requires_grad=True
     yhat = model(x)
     #print("yhat type ", yhat.dtype)
 
@@ -357,7 +356,7 @@ def process_data_PNN(scalar_var, variables):
     data_x = scalar_var[variables]
     data_x = data_x.values
     data_y = np.array(scalar_var['class']).ravel()
-    data_w = np.array(scalar_var['mvaWeight']).ravel()
+    data_w = np.array(scalar_var['mlWeight']).ravel()
 
     input_data = [data_x, data_y, data_w]
 
@@ -365,7 +364,7 @@ def process_data_PNN(scalar_var, variables):
 
 
 #==================================================================================================
-def evaluate_PNN(input_data, model, i_eval, eval_step_size, criterion, parameters, stat_values, var_use, device, mode):
+def evaluate_PNN(input_data, model, i_eval, load_step_eval, criterion, parameters, stat_values, var_use, device, mode):
 
     data_x, data_y, data_w = input_data
 
@@ -397,17 +396,18 @@ def evaluate_PNN(input_data, model, i_eval, eval_step_size, criterion, parameter
             data_x[:,idx2][(data_y != var_use[idx2][0]) & (data_y != var_use[idx2][1])] = param_array[:,1]
 
 
-    n_eval_steps = int(len(data_w)/eval_step_size) + 1
-    last_eval_step = len(data_w)%eval_step_size
+    n_eval_steps = int(len(data_w)/load_step_eval) + 1
+    last_eval_step = len(data_w)%load_step_eval
+    total_w_sum = data_w.sum()
 
     if i_eval < n_eval_steps-1:
-        eval_data_x = data_x[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
-        eval_data_y = data_y[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
-        eval_data_w = data_w[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
+        eval_data_x = data_x[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
+        eval_data_y = data_y[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
+        eval_data_w = data_w[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
     elif last_eval_step > 0:
-        eval_data_x = data_x[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
-        eval_data_y = data_y[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
-        eval_data_w = data_w[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
+        eval_data_x = data_x[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
+        eval_data_y = data_y[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
+        eval_data_w = data_w[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
     else:
         return None
 
@@ -422,6 +422,7 @@ def evaluate_PNN(input_data, model, i_eval, eval_step_size, criterion, parameter
 
     elif mode == "metric":
         eval_data_w_sum = eval_data_w.sum()
+        eval_data_w = eval_data_w * (total_w_sum/eval_data_w_sum)
         data_loss_i = eval_data_w_sum*criterion(torch.IntTensor(eval_data_y).view(-1,1), eval_data_yhat, torch.FloatTensor(eval_data_w).view(-1,1)).item()
         if parameters[4] == 'cce':
             data_acc_i = eval_data_w_sum*np.average(eval_data_y == eval_data_yhat.max(1)[1].numpy(), weights=eval_data_w)
@@ -433,9 +434,9 @@ def evaluate_PNN(input_data, model, i_eval, eval_step_size, criterion, parameter
 
 
 #==================================================================================================
-def feature_score_PNN(input_data, model, min_loss, eval_step_size, criterion, parameters, variables, var_names, var_use, stat_values, device):
+def feature_score_PNN(input_data, model, min_loss, load_step_eval, criterion, parameters, variables, var_names, var_use, stat_values, device):
 
-    n_eval_steps = int(len(input_data[-1])/eval_step_size) + 1
+    n_eval_steps = int(len(input_data[-1])/load_step_eval) + 1
     data_w_sum = input_data[-1].sum()
 
     features_score = []
@@ -452,7 +453,7 @@ def feature_score_PNN(input_data, model, min_loss, eval_step_size, criterion, pa
 
             data_loss_i = 0
             for i_eval in range(n_eval_steps):
-                i_eval_output = evaluate_PNN(shuffled_data, model, i_eval, eval_step_size, criterion, parameters, stat_values, var_use, device, mode="metric")
+                i_eval_output = evaluate_PNN(shuffled_data, model, i_eval, load_step_eval, criterion, parameters, stat_values, var_use, device, mode="metric")
                 if i_eval_output is None:
                     continue
                 else:

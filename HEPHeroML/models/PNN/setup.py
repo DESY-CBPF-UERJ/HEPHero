@@ -28,10 +28,10 @@ batch_size = [1000, 500]
 load_size_stat = 120000
 load_size_training = 100000
 load_size_check = 100000
+load_step_eval = 1000
 split_fractions = [0.7, 0.15, 0.15]
-eval_step_size = 250
-eval_interval = 20
 num_max_iterations = 10000
+validation_interval = 20
 early_stopping = 20
 initial_model_path = None
 

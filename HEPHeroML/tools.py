@@ -273,7 +273,7 @@ def get_sample(basedir, period, classes, n_signal, split_fractions, load_size, l
                                 datasets[dataset_name]["evtWeight"] = datasets[dataset_name]["evtWeight"]*0.
 
                     ids += 1
-
+            
             #==========================================================================
             # Combining processes belonging to the same class
             check_list = [True if len(datasets[input_name]["evtWeight"]) > 0 else False for input_name in input_list]
@@ -285,13 +285,15 @@ def get_sample(basedir, period, classes, n_signal, split_fractions, load_size, l
                     join_datasets(datasets_vec, class_name, input_list, check_list, mode="vectors")
             
             #==========================================================================
-            # Shuffling of events and creation of features for the class label and mvaWeight
-            # The sum of the mvaWeight values for each class is set to 1, before any reweighting takes place.
+            # Shuffling of events and creation of features for the class label and mlWeight
+            # The sum of the mlWeight values for each class is set to 1, before any reweighting takes place.
             ikey = 0
             for key in classes:
                 if key == class_key:
                     break
                 ikey += 1
+            if len(classes) == 2:
+                ikey = 1 - ikey
 
             n_entries = len(datasets[class_name]['evtWeight'])
             p_idx = numpy_random.permutation(n_entries)
@@ -304,10 +306,12 @@ def get_sample(basedir, period, classes, n_signal, split_fractions, load_size, l
 
             dataset["class"] = np.ones(n_entries)*ikey
 
+            dataset['statWeight'] = dataset['evtWeight']/dataset['evtWeight'].sum()
+
             if use_physical_weights:
-                dataset['mvaWeight'] = dataset['evtWeight']
+                dataset['mlWeight'] = dataset['evtWeight']
             else:
-                dataset['mvaWeight'] = dataset['evtWeight']/dataset['evtWeight'].sum()
+                dataset['mlWeight'] = dataset['evtWeight']/dataset['evtWeight'].sum()
 
             dataset_vec = {}
             if len(vec_features) > 0:
@@ -326,14 +330,14 @@ def get_sample(basedir, period, classes, n_signal, split_fractions, load_size, l
                 if len(reweight_vars) == 1:
                     split1 = np.array(reweight_limits[0])
                     var1 = reweight_vars[0]
-                    data_var = {var1: dataset[var1], 'mvaWeight': dataset['mvaWeight']}
+                    data_var = {var1: dataset[var1], 'mlWeight': dataset['mlWeight']}
                     data_var = pd.DataFrame.from_dict(data_var)
-                    original_weights_sum = data_var['mvaWeight'].sum()
+                    original_weights_sum = data_var['mlWeight'].sum()
                     for j in range(len(split1)-1):
                         if has_weights:
                             fac = var_weights[class_key][it,j]
                         else:
-                            bin_Wsum = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1]))]['mvaWeight'].sum()
+                            bin_Wsum = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1]))]['mlWeight'].sum()
                             bin_base = split1[j+1]-split1[j]
                             if normalization_method == "evtsum":
                                 fac = 1/bin_Wsum
@@ -342,10 +346,10 @@ def get_sample(basedir, period, classes, n_signal, split_fractions, load_size, l
                             if math.isnan(fac):
                                 fac = 1
                             var_weights[class_key][it,j] = fac
-                        data_var.loc[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])), 'mvaWeight'] = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1]))]['mvaWeight']*fac
+                        data_var.loc[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])), 'mlWeight'] = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1]))]['mlWeight']*fac
 
-                    original_weights_sum_fac = original_weights_sum/data_var['mvaWeight'].sum()
-                    dataset['mvaWeight'] = np.array(data_var['mvaWeight'])*original_weights_sum_fac
+                    original_weights_sum_fac = original_weights_sum/data_var['mlWeight'].sum()
+                    dataset['mlWeight'] = np.array(data_var['mlWeight'])*original_weights_sum_fac
                     del data_var
 
                 elif len(reweight_vars) == 2:
@@ -353,15 +357,15 @@ def get_sample(basedir, period, classes, n_signal, split_fractions, load_size, l
                     var1 = reweight_vars[0]
                     split2 = reweight_limits[1]
                     var2 = reweight_vars[1]
-                    data_var = {var1: dataset[var1], var2: dataset[var2], 'mvaWeight': dataset['mvaWeight']}
+                    data_var = {var1: dataset[var1], var2: dataset[var2], 'mlWeight': dataset['mlWeight']}
                     data_var = pd.DataFrame.from_dict(data_var)
-                    original_weights_sum = data_var['mvaWeight'].sum()
+                    original_weights_sum = data_var['mlWeight'].sum()
                     for j in range(len(split1)-1):
                         for i in range(len(split2)-1):
                             if has_weights:
                                 fac = var_weights[class_key][it,j,i]
                             else:
-                                bin_Wsum = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])) & ((data_var[var2] >= split2[i]) & (data_var[var2] < split2[i+1]))]['mvaWeight'].sum()
+                                bin_Wsum = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])) & ((data_var[var2] >= split2[i]) & (data_var[var2] < split2[i+1]))]['mlWeight'].sum()
                                 bin_base = (split1[j+1]-split1[j])*(split2[i+1]-split2[i])
                                 if normalization_method == "evtsum":
                                     fac = 1/bin_Wsum
@@ -370,10 +374,10 @@ def get_sample(basedir, period, classes, n_signal, split_fractions, load_size, l
                                 if math.isnan(fac):
                                     fac = 1
                                 var_weights[class_key][it,j,i] = fac
-                            data_var.loc[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])) & ((data_var[var2] >= split2[i]) & (data_var[var2] < split2[i+1])), 'mvaWeight'] = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])) & ((data_var[var2] >= split2[i]) & (data_var[var2] < split2[i+1]))]['mvaWeight']*fac
+                            data_var.loc[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])) & ((data_var[var2] >= split2[i]) & (data_var[var2] < split2[i+1])), 'mlWeight'] = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])) & ((data_var[var2] >= split2[i]) & (data_var[var2] < split2[i+1]))]['mlWeight']*fac
 
-                    original_weights_sum_fac = original_weights_sum/data_var['mvaWeight'].sum()
-                    dataset['mvaWeight'] = np.array(data_var['mvaWeight'])*original_weights_sum_fac
+                    original_weights_sum_fac = original_weights_sum/data_var['mlWeight'].sum()
+                    dataset['mlWeight'] = np.array(data_var['mlWeight'])*original_weights_sum_fac
                     del data_var
 
                 elif len(reweight_vars) == 3:
@@ -383,16 +387,16 @@ def get_sample(basedir, period, classes, n_signal, split_fractions, load_size, l
                     var2 = reweight_vars[1]
                     split3 = reweight_limits[2]
                     var3 = reweight_vars[2]
-                    data_var = {var1: dataset[var1], var2: dataset[var2], var3: dataset[var3], 'mvaWeight': dataset['mvaWeight']}
+                    data_var = {var1: dataset[var1], var2: dataset[var2], var3: dataset[var3], 'mlWeight': dataset['mlWeight']}
                     data_var = pd.DataFrame.from_dict(data_var)
-                    original_weights_sum = data_var['mvaWeight'].sum()
+                    original_weights_sum = data_var['mlWeight'].sum()
                     for j in range(len(split1)-1):
                         for i in range(len(split2)-1):
                             for k in range(len(split3)-1):
                                 if has_weights:
                                     fac = var_weights[class_key][it,j,i,k]
                                 else:
-                                    bin_Wsum = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])) & ((data_var[var2] >= split2[i]) & (data_var[var2] < split2[i+1])) & ((data_var[var3] >= split3[k]) & (data_var[var3] < split3[k+1]))]['mvaWeight'].sum()
+                                    bin_Wsum = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])) & ((data_var[var2] >= split2[i]) & (data_var[var2] < split2[i+1])) & ((data_var[var3] >= split3[k]) & (data_var[var3] < split3[k+1]))]['mlWeight'].sum()
                                     bin_base = (split1[j+1]-split1[j])*(split2[i+1]-split2[i])*(split3[k+1]-split3[k])
                                     if normalization_method == "evtsum":
                                         fac = 1/bin_Wsum
@@ -401,10 +405,10 @@ def get_sample(basedir, period, classes, n_signal, split_fractions, load_size, l
                                     if math.isnan(fac):
                                         fac = 1
                                     var_weights[class_key][it,j,i,k] = fac
-                                data_var.loc[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])) & ((data_var[var2] >= split2[i]) & (data_var[var2] < split2[i+1])) & ((data_var[var3] >= split3[k]) & (data_var[var3] < split3[k+1])), 'mvaWeight'] = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])) & ((data_var[var2] >= split2[i]) & (data_var[var2] < split2[i+1])) & ((data_var[var3] >= split3[k]) & (data_var[var3] < split3[k+1]))]['mvaWeight']*fac
+                                data_var.loc[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])) & ((data_var[var2] >= split2[i]) & (data_var[var2] < split2[i+1])) & ((data_var[var3] >= split3[k]) & (data_var[var3] < split3[k+1])), 'mlWeight'] = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])) & ((data_var[var2] >= split2[i]) & (data_var[var2] < split2[i+1])) & ((data_var[var3] >= split3[k]) & (data_var[var3] < split3[k+1]))]['mlWeight']*fac
 
-                    original_weights_sum_fac = original_weights_sum/data_var['mvaWeight'].sum()
-                    dataset['mvaWeight'] = np.array(data_var['mvaWeight'])*original_weights_sum_fac
+                    original_weights_sum_fac = original_weights_sum/data_var['mlWeight'].sum()
+                    dataset['mlWeight'] = np.array(data_var['mlWeight'])*original_weights_sum_fac
                     del data_var
 
                 if not has_weights:
@@ -513,6 +517,23 @@ def get_sample(basedir, period, classes, n_signal, split_fractions, load_size, l
             print(" ")
 
     del dataset_train, dataset_validation, dataset_test, dataset_vec_train, dataset_vec_validation, dataset_vec_test
+
+    #==========================================================================
+    # Shuffling of events inside the train, validation, and test samples
+    p_train_indices = np.random.permutation(len(ds_full_train["evtWeight"]))
+    p_validation_indices = np.random.permutation(len(ds_full_validation["evtWeight"]))
+    p_test_indices = np.random.permutation(len(ds_full_test["evtWeight"]))
+
+    for variable in ds_full_train.keys():
+        ds_full_train[variable] = ds_full_train[variable][p_train_indices]
+        ds_full_validation[variable] = ds_full_validation[variable][p_validation_indices]
+        ds_full_test[variable] = ds_full_test[variable][p_test_indices]
+
+    if len(vec_features) > 0:  
+        for variable in vec_full_train.keys():
+            vec_full_train[variable] = vec_full_train[variable][p_train_indices]
+            vec_full_validation[variable] = vec_full_validation[variable][p_validation_indices]
+            vec_full_test[variable] = vec_full_test[variable][p_test_indices]
     
     #==========================================================================
     # If the reweighting factors were calculated during the run, they are added to the 
@@ -684,7 +705,7 @@ class control:
 def features_pca( ds_full_train_pca, variables, var_names, var_use, stat_values, class_names_pca, class_labels_pca, class_colors_pca, plots_outpath ):
 
     ds_full_train_pca = pd.DataFrame.from_dict(ds_full_train_pca)
-    w = np.array(ds_full_train_pca['mvaWeight']).ravel()
+    w = np.array(ds_full_train_pca['mlWeight']).ravel()
     classes = np.array(ds_full_train_pca['class']).ravel()
 
     features = [ variables[i] for i in range(len(variables)) if var_use[i] == "F"]
@@ -736,7 +757,7 @@ def features_pca( ds_full_train_pca, variables, var_names, var_use, stat_values,
 
     col_names = ["PCA_component_"+str(i) for i in np.arange(x_pca.shape[1])]
     df_pca = pd.DataFrame(x_pca, columns=col_names)
-    df_pca['mvaWeight'] = w
+    df_pca['mlWeight'] = w
     df_pca['class'] = classes
 
 
@@ -749,10 +770,10 @@ def features_pca( ds_full_train_pca, variables, var_names, var_use, stat_values,
         var = col_names[i]
         bins = np.linspace(mean_pca[i]-5*std_pca[i],mean_pca[i]+5*std_pca[i],101)
         for ikey in range(len(class_names_pca)):
-            tools.step_plot( ax1, var, df_pca[df_pca["class"] == ikey], label=class_labels_pca[ikey]+" (train)", color=class_colors_pca[ikey], weight="mvaWeight", bins=bins, error=True )
+            tools.step_plot( ax1, var, df_pca[df_pca["class"] == ikey], label=class_labels_pca[ikey]+" (train)", color=class_colors_pca[ikey], weight="mlWeight", bins=bins, error=True )
 
 
-        #tools.step_plot( ax1, var, df_pca, label="Train sample", color="blue", weight="mvaWeight", bins=bins, error=True )
+        #tools.step_plot( ax1, var, df_pca, label="Train sample", color="blue", weight="mlWeight", bins=bins, error=True )
         ax1.set_xlabel(col_names[i], size=14, horizontalalignment='right', x=1.0)
         ax1.set_ylabel("Events normalized", size=14, horizontalalignment='right', y=1.0)
 
@@ -915,8 +936,10 @@ class MSE_loss(nn.Module): # use it for regression
 
 
 class ASIMOV_loss(nn.Module): # use with sigmoid
-    def __init__(self):
+    def __init__(self, b_min=10):
         super(ASIMOV_loss, self).__init__()
+
+        self.b_min = b_min
 
     def forward(self, y_true, y_pred, weight, device="cpu"):
 
@@ -926,10 +949,15 @@ class ASIMOV_loss(nn.Module): # use with sigmoid
         # Expected signal and background yields
         s = torch.sum(weight * y_true * y_pred)
         b = torch.sum(weight * (1.0 - y_true) * y_pred)
+        norm = torch.sum(weight)
 
-        # Asimov significance
-        ZA = torch.sqrt(2*((s + b) * torch.log(1 + s / (b + epsilon)) - s) + epsilon)
-        loss = 1.0 / ZA
+        s = torch.clamp(s, min=0)
+        b = torch.clamp(b, min=epsilon)
+        b = b + 100 * torch.relu(1 - b/self.b_min)**2
+        norm = torch.clamp(norm, min=epsilon)
+        
+        asimov_norm = ((s+b)*torch.log1p(s/b) - s)/norm
+        loss = -torch.log(asimov_norm + epsilon)
 
         return loss
 
@@ -946,6 +974,12 @@ class AMS_loss(nn.Module): # use with sigmoid
         # Expected signal and background yields
         s = torch.sum(weight * y_true * y_pred)
         b = torch.sum(weight * (1.0 - y_true) * y_pred)
+        norm = torch.sum(weight)
+
+        s = torch.clamp(s, min=0)
+        b = b + 100 * torch.relu(1 - b/10)**2
+        b = torch.clamp(b, min=epsilon)
+        norm = torch.clamp(norm, min=epsilon)
 
         # AMS
         loss = -torch.log(s+epsilon) + 0.5*torch.log(s + b + epsilon)
@@ -1091,7 +1125,7 @@ def batch_generator(data, batch_size):
 
 
 #==================================================================================================
-def train_model(input_path, N_signal, split_fractions, load_size, parameters, variables, var_names, var_use, classes, reweight_info, domains=None, n_iterations=5000, mode="torch", stat_values=None, eval_step_size=0.2, eval_interval=1, feature_info=False, vec_variables=[], vec_var_names=[], vec_var_use=[], early_stopping=300, device="cpu", initial_model_path=None, plots_outpath=None):
+def train_model(input_path, N_signal, split_fractions, load_size, parameters, variables, var_names, var_use, classes, reweight_info, domains=None, n_iterations=5000, mode="torch", stat_values=None, load_step_eval=0.2, validation_interval=1, feature_info=False, vec_variables=[], vec_var_names=[], vec_var_use=[], early_stopping=300, device="cpu", initial_model_path=None, plots_outpath=None):
 
     n_classes = len(classes)
     period = parameters[1]
@@ -1169,6 +1203,8 @@ def train_model(input_path, N_signal, split_fractions, load_size, parameters, va
         if initial_model_path is not None: # not valid for DANN
             full_model.load_state_dict(torch.load(initial_model_path, weights_only=True))
 
+        print("Loss test:", criterion(torch.IntTensor([1]), torch.FloatTensor([0.4]), torch.FloatTensor([0.2])))
+        
         optimizer_params = None
         early_stopping_count = 0
         load_it = 0
@@ -1188,12 +1224,13 @@ def train_model(input_path, N_signal, split_fractions, load_size, parameters, va
 
                 #np.set_printoptions(legacy='1.21')
                 train_batches = batch_generator(train_data, batch_size)
+                
 
                 #=======TEST PLOTS========================================
                 #tools.features_stat(model_type, ds_full_train, ds_full_validation, ds_full_test, vec_full_train, vec_full_validation, vec_full_test, variables, vec_variables, var_names, vec_var_names, var_use, vec_var_use, class_names, class_labels, class_colors, plots_outpath, load_it=load_it)
                 #=======TEST PLOTS========================================
 
-                waiting_period = int(len(ds_full_train['mvaWeight'])/batch_size)
+                waiting_period = int(len(ds_full_train['mlWeight'])/batch_size)
                 del ds_full_train, ds_full_validation, vec_full_train, vec_full_validation, class_names, class_labels, class_colors
 
                 domain_train_data = []
@@ -1220,10 +1257,9 @@ def train_model(input_path, N_signal, split_fractions, load_size, parameters, va
                 period_count = 0
 
 
-
-
             batch_data = next(train_batches)
             train_w_sum = train_data[-1].sum()
+            batch_data[2] = batch_data[2]*(train_w_sum/batch_data[2].sum())
             validation_w_sum = validation_data[-1].sum()
             domain_batch_data = []
             domain_train_w_sum = []
@@ -1252,14 +1288,14 @@ def train_model(input_path, N_signal, split_fractions, load_size, parameters, va
                 full_model.classifier.load_state_dict(classifier.classifier.state_dict())
 
 
-            n_eval_train_steps = int(len(train_data[-1])/eval_step_size) + 1
-            n_eval_validation_steps = int(len(validation_data[-1])/eval_step_size) + 1
+            n_eval_train_steps = int(len(train_data[-1])/load_step_eval) + 1
+            n_eval_validation_steps = int(len(validation_data[-1])/load_step_eval) + 1
 
 
             period_count += 1
 
             #------------------------------------------------------------------------------------
-            if ((i + 1) % eval_interval == 0):
+            if ((i + 1) % validation_interval == 0):
 
                 with torch.no_grad():
                     if "DANN" in model_type:
@@ -1272,7 +1308,7 @@ def train_model(input_path, N_signal, split_fractions, load_size, parameters, va
                     domains_train_loss_i = [0 for i in range(len(domains))]
                     domains_train_acc_i = [0 for i in range(len(domains))]
                     for i_eval in range(n_eval_train_steps):
-                        i_eval_output = evaluate_model(model_type, train_data, evaluation_model, i_eval, eval_step_size, criterion, parameters, stat_values, var_use, domain_train_data, alpha, device, mode="metric")
+                        i_eval_output = evaluate_model(model_type, train_data, evaluation_model, i_eval, load_step_eval, criterion, parameters, stat_values, var_use, domain_train_data, alpha, device, mode="metric")
                         if i_eval_output is None:
                             continue
                         else:
@@ -1299,7 +1335,7 @@ def train_model(input_path, N_signal, split_fractions, load_size, parameters, va
                     domains_validation_loss_i = [0 for i in range(len(domains))]
                     domains_validation_acc_i = [0 for i in range(len(domains))]
                     for i_eval in range(n_eval_validation_steps):
-                        i_eval_output = evaluate_model(model_type, validation_data, evaluation_model, i_eval, eval_step_size, criterion, parameters, stat_values, var_use, domain_train_data, alpha, device, mode="metric")
+                        i_eval_output = evaluate_model(model_type, validation_data, evaluation_model, i_eval, load_step_eval, criterion, parameters, stat_values, var_use, domain_train_data, alpha, device, mode="metric")
                         if i_eval_output is None:
                             continue
                         else:
@@ -1343,7 +1379,11 @@ def train_model(input_path, N_signal, split_fractions, load_size, parameters, va
                     else:
                         early_stopping_count += 1
 
-                    print("iterations %d, class loss =  %.10f, class accuracy =  %.3f"%(i+1, validation_loss_i, validation_acc_i ))
+                    if 'bce' in parameters[4] or 'cce' in parameters[4]:
+                        print("iterations %d, class loss =  %.10f, class accuracy =  %.3f"%(i+1, validation_loss_i, validation_acc_i ))
+                    else:
+                        print("iterations %d, class loss =  %.10f"%(i+1, validation_loss_i ))
+                        
                     if "DANN" in model_type:
                         for idi in range(len(domains)):
                             print("DI %d, domain loss =  %.10f, domain accuracy =  %.3f"%(idi, domains_validation_loss_i[idi], domains_validation_acc_i[idi] ))
@@ -1371,7 +1411,7 @@ def train_model(input_path, N_signal, split_fractions, load_size, parameters, va
                 ds_full_train, ds_full_validation, ds_full_test, vec_full_train, vec_full_validation, vec_full_test, class_names, class_labels, class_colors, reweight_info = get_sample(input_path, period, classes, N_signal, split_fractions, load_size, 0, reweight_info, features=variables+["evtWeight"], vec_features=vec_variables, verbose=verbose, use_physical_weights=use_physical_weights)
                 test_data = process_data(model_type, ds_full_test, vec_full_test, variables, vec_variables, var_use, vec_var_use, stat_values, device, parameters)                
                 with torch.no_grad():
-                    feature_score_info = feature_score(model_type, test_data, full_model, min_loss, eval_step_size, criterion, parameters, variables, vec_variables, var_use, vec_var_use, var_names, vec_var_names, stat_values, device)
+                    feature_score_info = feature_score(model_type, test_data, full_model, min_loss, load_step_eval, criterion, parameters, variables, vec_variables, var_use, vec_var_use, var_names, vec_var_names, stat_values, device)
 
     return full_model, np.array(iteration), np.array(train_acc), np.array(validation_acc), np.array(train_loss), np.array(validation_loss), np.array(domains_train_acc), np.array(domains_validation_acc), np.array(domains_train_loss), np.array(domains_validation_loss), feature_score_info
 
@@ -1594,47 +1634,47 @@ def process_data(model_type, scalar_var, vector_var, variables, vec_variables, v
 
 
 #==================================================================================================
-def evaluate_model(model_type, input_data, model, i_eval, eval_step_size, criterion, parameters, stat_values, var_use, domain_input_data, alpha, device, mode="predict"):
+def evaluate_model(model_type, input_data, model, i_eval, load_step_eval, criterion, parameters, stat_values, var_use, domain_input_data, alpha, device, mode="predict"):
 
     if model_type == "NN":
-        i_eval_output = evaluate_NN(input_data, model, i_eval, eval_step_size, criterion, parameters, device, mode)
+        i_eval_output = evaluate_NN(input_data, model, i_eval, load_step_eval, criterion, parameters, device, mode)
     elif model_type == "PNN":
-        i_eval_output = evaluate_PNN(input_data, model, i_eval, eval_step_size, criterion, parameters, stat_values, var_use, device, mode)
+        i_eval_output = evaluate_PNN(input_data, model, i_eval, load_step_eval, criterion, parameters, stat_values, var_use, device, mode)
     elif model_type == "APNN":
-        i_eval_output = evaluate_APNN(input_data, model, i_eval, eval_step_size, criterion, parameters, stat_values, var_use, device, mode)
+        i_eval_output = evaluate_APNN(input_data, model, i_eval, load_step_eval, criterion, parameters, stat_values, var_use, device, mode)
     elif model_type == "EFTNN":
-        i_eval_output = evaluate_EFTNN(input_data, model, i_eval, eval_step_size, criterion, parameters, stat_values, device, mode)
+        i_eval_output = evaluate_EFTNN(input_data, model, i_eval, load_step_eval, criterion, parameters, stat_values, device, mode)
     elif model_type == "APSNN":
-        i_eval_output = evaluate_APSNN(input_data, model, i_eval, eval_step_size, criterion, parameters, stat_values, var_use, device, mode)
+        i_eval_output = evaluate_APSNN(input_data, model, i_eval, load_step_eval, criterion, parameters, stat_values, var_use, device, mode)
     elif model_type == "PartNet":
-        i_eval_output = evaluate_PartNet(input_data, model, i_eval, eval_step_size, criterion, parameters, device, mode)
+        i_eval_output = evaluate_PartNet(input_data, model, i_eval, load_step_eval, criterion, parameters, device, mode)
     elif model_type == "ResNet":
-        i_eval_output = evaluate_ResNet(input_data, model, i_eval, eval_step_size, criterion, parameters, device, mode)
+        i_eval_output = evaluate_ResNet(input_data, model, i_eval, load_step_eval, criterion, parameters, device, mode)
     elif model_type == "DANN":
-        i_eval_output = evaluate_DANN(input_data, model, i_eval, eval_step_size, criterion, parameters, domain_input_data, alpha, device, mode)
+        i_eval_output = evaluate_DANN(input_data, model, i_eval, load_step_eval, criterion, parameters, domain_input_data, alpha, device, mode)
 
     return i_eval_output
 
 
 #==================================================================================================
-def feature_score(model_type, input_data, model, min_loss, eval_step_size, criterion, parameters, variables, vec_variables, var_use, vec_var_use, var_names, vec_var_names, stat_values, device):
+def feature_score(model_type, input_data, model, min_loss, load_step_eval, criterion, parameters, variables, vec_variables, var_use, vec_var_use, var_names, vec_var_names, stat_values, device):
 
     if model_type == "NN":
-        feature_score_info = feature_score_NN(input_data, model, min_loss, eval_step_size, criterion, parameters, variables, var_names, device)
+        feature_score_info = feature_score_NN(input_data, model, min_loss, load_step_eval, criterion, parameters, variables, var_names, device)
     elif model_type == "PNN":
-        feature_score_info = feature_score_PNN(input_data, model, min_loss, eval_step_size, criterion, parameters, variables, var_names, var_use, stat_values, device)
+        feature_score_info = feature_score_PNN(input_data, model, min_loss, load_step_eval, criterion, parameters, variables, var_names, var_use, stat_values, device)
     elif model_type == "APNN":
-        feature_score_info = feature_score_APNN(input_data, model, min_loss, eval_step_size, criterion, parameters, variables, var_names, var_use, stat_values, device)
+        feature_score_info = feature_score_APNN(input_data, model, min_loss, load_step_eval, criterion, parameters, variables, var_names, var_use, stat_values, device)
     elif model_type == "EFTNN":
-        feature_score_info = feature_score_EFTNN(input_data, model, min_loss, eval_step_size, criterion, parameters, variables, var_names, stat_values, device)
+        feature_score_info = feature_score_EFTNN(input_data, model, min_loss, load_step_eval, criterion, parameters, variables, var_names, stat_values, device)
     elif model_type == "APSNN":
-        feature_score_info = feature_score_APSNN(input_data, model, min_loss, eval_step_size, criterion, parameters, variables, var_names, var_use, stat_values, device)
+        feature_score_info = feature_score_APSNN(input_data, model, min_loss, load_step_eval, criterion, parameters, variables, var_names, var_use, stat_values, device)
     elif model_type == "PartNet":
-        feature_score_info = feature_score_PartNet(input_data, model, min_loss, eval_step_size, criterion, parameters, vec_variables, vec_var_use, vec_var_names, device)
+        feature_score_info = feature_score_PartNet(input_data, model, min_loss, load_step_eval, criterion, parameters, vec_variables, vec_var_use, vec_var_names, device)
     elif model_type == "ResNet":
-        feature_score_info = feature_score_ResNet(input_data, model, min_loss, eval_step_size, criterion, parameters, vec_variables, vec_var_names, device)
+        feature_score_info = feature_score_ResNet(input_data, model, min_loss, load_step_eval, criterion, parameters, vec_variables, vec_var_names, device)
     elif model_type == "DANN":
-        feature_score_info = feature_score_DANN(input_data, model, min_loss, eval_step_size, criterion, parameters, variables, var_names, device)
+        feature_score_info = feature_score_DANN(input_data, model, min_loss, load_step_eval, criterion, parameters, variables, var_names, device)
 
     return feature_score_info
 

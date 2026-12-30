@@ -117,9 +117,9 @@ def features_stat_PartNet(train_data, validation_data, test_data, vec_train_data
         type_std = []
         for i in range(len(vec_variables)):
             if vec_variables[i].split("_")[0] == vec_types[k]:
-                data_var = {vec_variables[i]: vec_train_data[vec_variables[i]], 'mvaWeight': ((np.ones(vec_train_shapes[k]).T*np.array(train_data["mvaWeight"])).T).flatten(), 'mask': ds_mask_train[k]}
+                data_var = {vec_variables[i]: vec_train_data[vec_variables[i]], 'statWeight': ((np.ones(vec_train_shapes[k]).T*np.array(train_data["statWeight"])).T).flatten(), 'mask': ds_mask_train[k]}
                 data_var = pd.DataFrame.from_dict(data_var)
-                weighted_stats = DescrStatsW(data_var[data_var["mask"] != 0][vec_variables[i]], weights=data_var[data_var["mask"] != 0]["mvaWeight"], ddof=0)
+                weighted_stats = DescrStatsW(data_var[data_var["mask"] != 0][vec_variables[i]], weights=data_var[data_var["mask"] != 0]["statWeight"], ddof=0)
                 type_mean.append(weighted_stats.mean)
                 type_std.append(weighted_stats.std)
                 del data_var
@@ -148,17 +148,17 @@ def features_stat_PartNet(train_data, validation_data, test_data, vec_train_data
                 bins = np.linspace(vec_mean[k][kvar]-5*vec_std[k][kvar],vec_mean[k][kvar]+5*vec_std[k][kvar],51)
                 for ikey in range(len(class_names)):
 
-                    data_var = {vec_variables[ivar]: vec_train_data[vec_variables[ivar]], 'mvaWeight': ((np.ones(vec_train_shapes[k]).T*np.array(train_data["mvaWeight"])).T).flatten(), 'class': ((np.ones(vec_train_shapes[k]).T*np.array(train_data["class"])).T).flatten(), 'mask': ds_mask_train[k]}
+                    data_var = {vec_variables[ivar]: vec_train_data[vec_variables[ivar]], 'statWeight': ((np.ones(vec_train_shapes[k]).T*np.array(train_data["statWeight"])).T).flatten(), 'class': ((np.ones(vec_train_shapes[k]).T*np.array(train_data["class"])).T).flatten(), 'mask': ds_mask_train[k]}
                     data_var = pd.DataFrame.from_dict(data_var)
-                    tools.step_plot( ax1, var, data_var[(data_var["class"] == ikey) & (data_var["mask"] != 0)], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle=':' )
+                    tools.step_plot( ax1, var, data_var[(data_var["class"] == ikey) & (data_var["mask"] != 0)], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="statWeight", bins=bins, error=True, linestyle=':' )
 
-                    data_var = {vec_variables[ivar]: vec_validation_data[vec_variables[ivar]], 'mvaWeight': ((np.ones(vec_validation_shapes[k]).T*np.array(validation_data["mvaWeight"])).T).flatten(), 'class': ((np.ones(vec_validation_shapes[k]).T*np.array(validation_data["class"])).T).flatten(), 'mask': ds_mask_validation[k]}
+                    data_var = {vec_variables[ivar]: vec_validation_data[vec_variables[ivar]], 'statWeight': ((np.ones(vec_validation_shapes[k]).T*np.array(validation_data["statWeight"])).T).flatten(), 'class': ((np.ones(vec_validation_shapes[k]).T*np.array(validation_data["class"])).T).flatten(), 'mask': ds_mask_validation[k]}
                     data_var = pd.DataFrame.from_dict(data_var)
-                    tools.step_plot( ax1, var, data_var[(data_var["class"] == ikey) & (data_var["mask"] != 0)], label=class_labels[ikey]+" (validation)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='--' )
+                    tools.step_plot( ax1, var, data_var[(data_var["class"] == ikey) & (data_var["mask"] != 0)], label=class_labels[ikey]+" (validation)", color=class_colors[ikey], weight="statWeight", bins=bins, error=True, linestyle='--' )
 
-                    data_var = {vec_variables[ivar]: vec_test_data[vec_variables[ivar]], 'mvaWeight': ((np.ones(vec_test_shapes[k]).T*np.array(test_data["mvaWeight"])).T).flatten(), 'class': ((np.ones(vec_test_shapes[k]).T*np.array(test_data["class"])).T).flatten(), 'mask': ds_mask_test[k]}
+                    data_var = {vec_variables[ivar]: vec_test_data[vec_variables[ivar]], 'statWeight': ((np.ones(vec_test_shapes[k]).T*np.array(test_data["statWeight"])).T).flatten(), 'class': ((np.ones(vec_test_shapes[k]).T*np.array(test_data["class"])).T).flatten(), 'mask': ds_mask_test[k]}
                     data_var = pd.DataFrame.from_dict(data_var)
-                    tools.step_plot( ax1, var, data_var[(data_var["class"] == ikey) & (data_var["mask"] != 0)], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='-' )
+                    tools.step_plot( ax1, var, data_var[(data_var["class"] == ikey) & (data_var["mask"] != 0)], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="statWeight", bins=bins, error=True, linestyle='-' )
 
                     del data_var
 
@@ -242,7 +242,7 @@ def update_PartNet(model, optimizer_params, criterion, parameters, batch_data, d
 def process_data_PartNet(scalar_var, vector_var, vec_variables, vec_var_use):
 
     data_y = np.array(scalar_var['class']).ravel()
-    data_w = np.array(scalar_var['mvaWeight']).ravel()
+    data_w = np.array(scalar_var['mlWeight']).ravel()
 
     data_pf_points_list = []
     data_pf_features_list = []
@@ -276,27 +276,28 @@ def process_data_PartNet(scalar_var, vector_var, vec_variables, vec_var_use):
 
 
 #==================================================================================================
-def evaluate_PartNet(input_data, model, i_eval, eval_step_size, criterion, parameters, device, mode):
+def evaluate_PartNet(input_data, model, i_eval, load_step_eval, criterion, parameters, device, mode):
 
     data_pf_points, data_pf_features, data_sv_points, data_sv_features, data_y, data_w = input_data
 
-    n_eval_steps = int(len(data_w)/eval_step_size) + 1
-    last_eval_step = len(data_w)%eval_step_size
+    n_eval_steps = int(len(data_w)/load_step_eval) + 1
+    last_eval_step = len(data_w)%load_step_eval
+    total_w_sum = data_w.sum()
 
     if i_eval < n_eval_steps-1:
-        eval_data_pf_points = data_pf_points[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
-        eval_data_pf_features = data_pf_features[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
-        eval_data_sv_points = data_sv_points[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
-        eval_data_sv_features = data_sv_features[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
-        eval_data_y = data_y[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
-        eval_data_w = data_w[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
+        eval_data_pf_points = data_pf_points[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
+        eval_data_pf_features = data_pf_features[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
+        eval_data_sv_points = data_sv_points[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
+        eval_data_sv_features = data_sv_features[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
+        eval_data_y = data_y[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
+        eval_data_w = data_w[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
     elif last_eval_step > 0:
-        eval_data_pf_points = data_pf_points[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
-        eval_data_pf_features = data_pf_features[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
-        eval_data_sv_points = data_sv_points[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
-        eval_data_sv_features = data_sv_features[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
-        eval_data_y = data_y[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
-        eval_data_w = data_w[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
+        eval_data_pf_points = data_pf_points[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
+        eval_data_pf_features = data_pf_features[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
+        eval_data_sv_points = data_sv_points[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
+        eval_data_sv_features = data_sv_features[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
+        eval_data_y = data_y[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
+        eval_data_w = data_w[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
     else:
         return None
 
@@ -314,6 +315,7 @@ def evaluate_PartNet(input_data, model, i_eval, eval_step_size, criterion, param
 
     elif mode == "metric":
         eval_data_w_sum = eval_data_w.sum()
+        eval_data_w = eval_data_w * (total_w_sum/eval_data_w_sum)
         data_loss_i = eval_data_w_sum*criterion(torch.IntTensor(eval_data_y).view(-1,1), eval_data_yhat, torch.FloatTensor(eval_data_w).view(-1,1)).item()
         if parameters[4] == 'cce':
             data_acc_i = eval_data_w_sum*np.average(eval_data_y == eval_data_yhat.max(1)[1].numpy(), weights=eval_data_w)
@@ -325,11 +327,11 @@ def evaluate_PartNet(input_data, model, i_eval, eval_step_size, criterion, param
 
 
 #==================================================================================================
-def feature_score_PartNet(input_data, model, min_loss, eval_step_size, criterion, parameters, vec_variables, vec_var_use, vec_var_names, device):
+def feature_score_PartNet(input_data, model, min_loss, load_step_eval, criterion, parameters, vec_variables, vec_var_use, vec_var_names, device):
 
     data_pf_points, data_pf_features, data_sv_points, data_sv_features, data_y, data_w = input_data
     n_entries = len(input_data[-1])
-    n_eval_steps = int(len(input_data[-1])/eval_step_size) + 1
+    n_eval_steps = int(len(input_data[-1])/load_step_eval) + 1
     data_w_sum = input_data[-1].sum()
 
     ipf = 0
@@ -358,7 +360,7 @@ def feature_score_PartNet(input_data, model, min_loss, eval_step_size, criterion
 
             data_loss_i = 0
             for i_eval in range(n_eval_steps):
-                i_eval_output = evaluate_PartNet(shuffled_data, model, i_eval, eval_step_size, criterion, parameters, device, mode="metric")
+                i_eval_output = evaluate_PartNet(shuffled_data, model, i_eval, load_step_eval, criterion, parameters, device, mode="metric")
                 if i_eval_output is None:
                     continue
                 else:

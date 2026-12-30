@@ -535,7 +535,7 @@ def features_stat_DANN(train_data, validation_data, test_data, variables, var_na
     std = []
     dim = len(variables)
     for i in range(len(variables)):
-        weighted_stats = DescrStatsW(train_data[variables[i]], weights=train_data["mvaWeight"], ddof=0)
+        weighted_stats = DescrStatsW(train_data[variables[i]], weights=train_data["mlWeight"], ddof=0)
         mean.append(weighted_stats.mean)
         std.append(weighted_stats.std)
     np.set_printoptions(legacy='1.25')
@@ -556,8 +556,8 @@ def features_stat_DANN(train_data, validation_data, test_data, variables, var_na
         var = variables[ivar]
         bins = np.linspace(mean[ivar]-5*std[ivar],mean[ivar]+5*std[ivar],101)
         for ikey in range(len(class_names)):
-            tools.step_plot( ax1, var, train_data[train_data["class"] == ikey], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True )
-            tools.step_plot( ax1, var, test_data[test_data["class"] == ikey], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='dotted' )
+            tools.step_plot( ax1, var, train_data[train_data["class"] == ikey], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mlWeight", bins=bins, error=True )
+            tools.step_plot( ax1, var, test_data[test_data["class"] == ikey], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mlWeight", bins=bins, error=True, linestyle='dotted' )
         ax1.set_xlabel(var_names[ivar], size=14, horizontalalignment='right', x=1.0)
         ax1.set_ylabel("Events normalized", size=14, horizontalalignment='right', y=1.0)
 
@@ -729,18 +729,18 @@ def update_DANN(model, optimizer_params, criterion, parameters, batch_data, doma
 
         split1 = domain_class_slices
         var1 = "domain_class_array"
-        data_var = {var1: domain_class_array, 'mvaWeight': domain_w[:,0]}
+        data_var = {var1: domain_class_array, 'mlWeight': domain_w[:,0]}
         data_var = pd.DataFrame.from_dict(data_var)
         for j in range(len(split1)-1):
-            bin_Wsum = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1]))]['mvaWeight'].sum()
+            bin_Wsum = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1]))]['mlWeight'].sum()
             fac = 1/bin_Wsum
             if math.isnan(fac):
                 fac = 1
-            data_var.loc[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])), 'mvaWeight'] = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1]))]['mvaWeight']*fac
+            data_var.loc[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1])), 'mlWeight'] = data_var[((data_var[var1] >= split1[j]) & (data_var[var1] < split1[j+1]))]['mlWeight']*fac
 
-        data_var['mvaWeight'] = np.array(data_var['mvaWeight']/data_var['mvaWeight'].sum())
+        data_var['mlWeight'] = np.array(data_var['mlWeight']/data_var['mlWeight'].sum())
 
-        domain_w_numpy = data_var['mvaWeight'].to_numpy()
+        domain_w_numpy = data_var['mlWeight'].to_numpy()
         domain_w = torch.from_numpy(domain_w_numpy).view(-1, 1)
 
         del data_var
@@ -777,7 +777,7 @@ def process_data_DANN(scalar_var, variables):
     data_x = scalar_var[variables]
     data_x = data_x.values
     data_y = np.array(scalar_var['class']).ravel()
-    data_w = np.array(scalar_var['mvaWeight']).ravel()
+    data_w = np.array(scalar_var['mlWeight']).ravel()
 
     input_data = [data_x, data_y, data_w]
 
@@ -785,21 +785,21 @@ def process_data_DANN(scalar_var, variables):
 
 
 #==================================================================================================
-def evaluate_DANN(input_data, model, i_eval, eval_step_size, criterion, parameters, domain_input_data, alpha, device, mode):
+def evaluate_DANN(input_data, model, i_eval, load_step_eval, criterion, parameters, domain_input_data, alpha, device, mode):
 
     data_x, data_y, data_w = input_data
 
-    n_eval_steps = int(len(data_w)/eval_step_size) + 1
-    last_eval_step = len(data_w)%eval_step_size
+    n_eval_steps = int(len(data_w)/load_step_eval) + 1
+    last_eval_step = len(data_w)%load_step_eval
 
     if i_eval < n_eval_steps-1:
-        eval_data_x = data_x[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
-        eval_data_y = data_y[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
-        eval_data_w = data_w[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
+        eval_data_x = data_x[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
+        eval_data_y = data_y[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
+        eval_data_w = data_w[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
     elif last_eval_step > 0:
-        eval_data_x = data_x[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
-        eval_data_y = data_y[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
-        eval_data_w = data_w[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
+        eval_data_x = data_x[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
+        eval_data_y = data_y[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
+        eval_data_w = data_w[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
     else:
         return None
 
@@ -841,18 +841,18 @@ def evaluate_DANN(input_data, model, i_eval, eval_step_size, criterion, paramete
         for idi in range(len(discriminators)):
             domain_data_x, domain_data_y, domain_data_w = domain_input_data[idi]
 
-            n_eval_steps = int(len(domain_data_w)/eval_step_size) + 1
-            last_eval_step = len(domain_data_w)%eval_step_size
+            n_eval_steps = int(len(domain_data_w)/load_step_eval) + 1
+            last_eval_step = len(domain_data_w)%load_step_eval
 
 
             if i_eval < n_eval_steps-1:
-                eval_domain_data_x = domain_data_x[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
-                eval_domain_data_y = domain_data_y[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
-                eval_domain_data_w = domain_data_w[i_eval*eval_step_size:(i_eval+1)*eval_step_size]
+                eval_domain_data_x = domain_data_x[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
+                eval_domain_data_y = domain_data_y[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
+                eval_domain_data_w = domain_data_w[i_eval*load_step_eval:(i_eval+1)*load_step_eval]
             elif last_eval_step > 0:
-                eval_domain_data_x = domain_data_x[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
-                eval_domain_data_y = domain_data_y[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
-                eval_domain_data_w = domain_data_w[i_eval*eval_step_size:(i_eval*eval_step_size)+last_eval_step]
+                eval_domain_data_x = domain_data_x[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
+                eval_domain_data_y = domain_data_y[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
+                eval_domain_data_w = domain_data_w[i_eval*load_step_eval:(i_eval*load_step_eval)+last_eval_step]
             else:
                 print("Return None!!!")
                 return None
@@ -881,12 +881,12 @@ def evaluate_DANN(input_data, model, i_eval, eval_step_size, criterion, paramete
 
 
 #==================================================================================================
-def feature_score_DANN(input_data, model, min_loss, eval_step_size, criterion, parameters, variables, var_names, device):
+def feature_score_DANN(input_data, model, min_loss, load_step_eval, criterion, parameters, variables, var_names, device):
 
     alpha = None
     domain_input_data_empty = []
 
-    n_eval_steps = int(len(input_data[-1])/eval_step_size) + 1
+    n_eval_steps = int(len(input_data[-1])/load_step_eval) + 1
     data_w_sum = input_data[-1].sum()
 
     features_score = []
@@ -903,7 +903,7 @@ def feature_score_DANN(input_data, model, min_loss, eval_step_size, criterion, p
 
             data_loss_i = 0
             for i_eval in range(n_eval_steps):
-                i_eval_output = evaluate_DANN(shuffled_data, model, i_eval, eval_step_size, criterion, parameters, domain_input_data_empty, alpha, device, mode="feature_score")
+                i_eval_output = evaluate_DANN(shuffled_data, model, i_eval, load_step_eval, criterion, parameters, domain_input_data_empty, alpha, device, mode="feature_score")
                 if i_eval_output is None:
                     continue
                 else:

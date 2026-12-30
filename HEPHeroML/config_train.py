@@ -218,7 +218,7 @@ if pca_transformation is not None:
     if pca_transformation == "standard":
         ds_full_train_pca, ds_full_validation_pca, ds_full_test_pca, vec_full_train_pca, vec_full_validation_pca, vec_full_test_pca, class_names_pca, class_labels_pca, class_colors_pca, reweight_info_pca = tools.get_sample(input_path, model[N][1], classes, N_signal, split_fractions, load_size_stat, 0, reweight_variables, features=variables+["evtWeight"], vec_features=vec_variables, verbose=True, normalization_method=normalization_method)
     elif pca_transformation == "custom":
-        ds_full_train_pca, ds_full_validation_pca, ds_full_test_pca, vec_full_train_pca, vec_full_validation_pc, vec_full_test_pca, class_names_pca, class_labels_pca, class_colors_pca, reweight_info_pca = tools.get_sample(input_path, model[N][1], pca_custom_classes, N_signal, split_fractions, load_size_stat, 0, reweight_variables, features=variables+["evtWeight"], vec_features=vec_variables, verbose=True, normalization_method=normalization_method)
+        ds_full_train_pca, ds_full_validation_pca, ds_full_test_pca, vec_full_train_pca, vec_full_validation_pca, vec_full_test_pca, class_names_pca, class_labels_pca, class_colors_pca, reweight_info_pca = tools.get_sample(input_path, model[N][1], pca_custom_classes, N_signal, split_fractions, load_size_stat, 0, reweight_variables, features=variables+["evtWeight"], vec_features=vec_variables, verbose=True, normalization_method=normalization_method)
 
     pca_values = tools.features_pca(ds_full_train_pca, variables, var_names, var_use, stat_values, class_names_pca, class_labels_pca, class_colors_pca, plots_outpath)
 
@@ -258,8 +258,8 @@ class_model, iteration, train_acc, validation_acc, train_loss, validation_loss, 
     n_iterations = num_max_iterations,
     mode = library,
     stat_values = stat_values,
-    eval_step_size = eval_step_size,
-    eval_interval = eval_interval,
+    load_step_eval = load_step_eval,
+    validation_interval = validation_interval,
     feature_info = feature_info,
     vec_variables=vec_variables,
     vec_var_names=vec_var_names,
@@ -473,8 +473,8 @@ test_data = tools.process_data(model_type, ds_full_test, vec_full_test, variable
 ds_full_train = pd.DataFrame.from_dict(ds_full_train)
 ds_full_test = pd.DataFrame.from_dict(ds_full_test)
 
-n_eval_train_steps = int(len(train_data[-1])/eval_step_size) + 1
-n_eval_test_steps = int(len(test_data[-1])/eval_step_size) + 1
+n_eval_train_steps = int(len(train_data[-1])/load_step_eval) + 1
+n_eval_test_steps = int(len(test_data[-1])/load_step_eval) + 1
 
 domain_batch_data_empty = []
 
@@ -483,7 +483,7 @@ class_model.eval()
 train_class_pred = []
 alpha = None
 for i_eval in range(n_eval_train_steps):
-    i_eval_output = tools.evaluate_model(model_type, train_data, class_model, i_eval, eval_step_size, None, None, stat_values, var_use, domain_batch_data_empty, alpha, device, mode="predict")
+    i_eval_output = tools.evaluate_model(model_type, train_data, class_model, i_eval, load_step_eval, None, None, stat_values, var_use, domain_batch_data_empty, alpha, device, mode="predict")
     if i_eval_output is None:
         continue
     else:
@@ -494,7 +494,7 @@ train_class_pred = np.array(train_class_pred)
 
 test_class_pred = []
 for i_eval in range(n_eval_test_steps):
-    i_eval_output = tools.evaluate_model(model_type, test_data, class_model, i_eval, eval_step_size, None, None, stat_values, var_use, domain_batch_data_empty, alpha, device, mode="predict")
+    i_eval_output = tools.evaluate_model(model_type, test_data, class_model, i_eval, load_step_eval, None, None, stat_values, var_use, domain_batch_data_empty, alpha, device, mode="predict")
     if i_eval_output is None:
         continue
     else:
@@ -512,8 +512,8 @@ if model[N][4] == "cce":
 elif 'bce' in  model[N][4] or model[N][4] == "asimov" or model[N][4] == "ams":
     n_outputs = 1
     pred_name = 'score_C0'
-    ds_full_test[pred_name] = 1 - test_class_pred[:,0]
-    ds_full_train[pred_name] = 1 - train_class_pred[:,0]
+    ds_full_test[pred_name] = test_class_pred[:,0]
+    ds_full_train[pred_name] = train_class_pred[:,0]
 elif model[N][4] == "mse":
     n_outputs = 0
     for i in range(len(variables)):
@@ -524,6 +524,10 @@ elif model[N][4] == "mse":
         ds_full_test[pred_name] = test_class_pred[:,i]
         ds_full_train[pred_name] = train_class_pred[:,i]
 
+if len(classes) == 2:
+    class_names.reverse()
+    class_labels.reverse()
+    class_colors.reverse()
 
 for i in range(n_outputs):
     fig1 = plt.figure(figsize=(9,5))
@@ -539,10 +543,10 @@ for i in range(n_outputs):
     yTest = []
     errTest = []
     for ikey in range(len(class_names)):
-        yH, errH = tools.step_plot( ax1, var, ds_full_train[ds_full_train["class"] == ikey], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True, linestyle='dotted' )
+        yH, errH = tools.step_plot( ax1, var, ds_full_train[ds_full_train["class"] == ikey], label=class_labels[ikey]+" (train)", color=class_colors[ikey], weight="statWeight", bins=bins, error=True, linestyle='dotted' )
         yTrain.append(yH)
         errTrain.append(errH)
-        yH, errH = tools.step_plot( ax1, var, ds_full_test[ds_full_test["class"] == ikey], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="mvaWeight", bins=bins, error=True )
+        yH, errH = tools.step_plot( ax1, var, ds_full_test[ds_full_test["class"] == ikey], label=class_labels[ikey]+" (test)", color=class_colors[ikey], weight="statWeight", bins=bins, error=True )
         yTest.append(yH)
         errTest.append(errH)
     ax1.set_ylabel("Normalized to unity", size=14, horizontalalignment='right', y=1.0)
@@ -584,8 +588,12 @@ for i in range(n_outputs):
         signal_test_roc = []
         bkg_train_roc = []
         bkg_test_roc = []
+        if len(classes) == 2:
+            iclass = 1 - i
+        else:
+            iclass = i
         for ikey in range(len(class_names)):
-            if ikey == i:
+            if ikey == iclass:
                 signal_train_roc.append(ds_full_train[ds_full_train["class"] == ikey])
                 signal_test_roc.append(ds_full_test[ds_full_test["class"] == ikey])
             else:
@@ -636,6 +644,10 @@ for i in range(n_outputs):
         signal_test_roc = []
         bkg_train_roc = []
         bkg_test_roc = []
+        if len(classes) == 2:
+            iclass = 1 - i
+        else:
+            iclass = i
         for ikey in range(len(class_names)):
             if ikey == i:
                 signal_train_roc.append(ds_full_train[ds_full_train["class"] == ikey])
@@ -644,9 +656,9 @@ for i in range(n_outputs):
                 bkg_train_roc.append(ds_full_train[ds_full_train["class"] == ikey])
                 bkg_test_roc.append(ds_full_test[ds_full_test["class"] == ikey])
     
-        ctr_train = tools.control( var, signal_train_roc, bkg_train_roc, weight="evtWeight", bins=np.linspace(0,1,1001) )
+        ctr_train = tools.control( var, signal_train_roc, bkg_train_roc, weight="statWeight", bins=np.linspace(0,1,1001) )
         ctr_train.sepp_plot(label='SEPP (train)', color='blue', linestyle="--")
-        ctr_test = tools.control( var, signal_test_roc, bkg_test_roc, weight="evtWeight", bins=np.linspace(0,1,1001) )
+        ctr_test = tools.control( var, signal_test_roc, bkg_test_roc, weight="statWeight", bins=np.linspace(0,1,1001) )
         ctr_test.sepp_plot(label='SEPP (test)', color='blue', linestyle="-")
         plt.text(0.05, 0.93, r'$\mathrm{SEPP}_\mathrm{max}\ (\mathrm{test})$ = '+str(format(ctr_test.sepp_max(), '.3f')))
     
