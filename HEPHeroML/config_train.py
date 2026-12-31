@@ -355,7 +355,7 @@ ax1.spines['left'].set_linewidth(1)
 ax1.spines['right'].set_linewidth(1)
 ax1.margins(x=0)
 ax1.set_ylim([0,1])
-ax1.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False, loc='lower right')
+ax1.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False, loc='best')
 
 plt.subplots_adjust(left=0.09, bottom=0.115, right=0.97, top=0.95, wspace=0.18, hspace=0.165)
 plt.savefig(os.path.join(model_outpath, "training_acc.png"), dpi=400)
@@ -386,7 +386,7 @@ for idom in range(len(domains)):
     ax1.spines['right'].set_linewidth(1)
     ax1.margins(x=0)
     ax1.set_ylim([0,1])
-    ax1.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False, loc='lower right')
+    ax1.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False, loc='best')
 
     plt.subplots_adjust(left=0.09, bottom=0.115, right=0.97, top=0.95, wspace=0.18, hspace=0.165)
     plt.savefig(os.path.join(model_outpath, "DI"+str(idom)+"_training_domain_acc.png"), dpi=400)
@@ -419,7 +419,7 @@ ax2.spines['left'].set_linewidth(1)
 ax2.spines['right'].set_linewidth(1)
 ax2.margins(x=0)
 ax2.margins(y=0.03)
-ax2.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False)
+ax2.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False, loc='best')
 
 plt.subplots_adjust(left=0.09, bottom=0.115, right=0.97, top=0.95, wspace=0.18, hspace=0.165)
 plt.savefig(os.path.join(model_outpath, "training_loss.png"), dpi=400)
@@ -450,7 +450,7 @@ for idom in range(len(domains)):
     ax2.spines['right'].set_linewidth(1)
     ax2.margins(x=0)
     ax2.margins(y=0.03)
-    ax2.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False)
+    ax2.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False, loc='best')
 
     plt.subplots_adjust(left=0.09, bottom=0.115, right=0.97, top=0.95, wspace=0.18, hspace=0.165)
     plt.savefig(os.path.join(model_outpath, "DI"+str(idom)+"_training_domain_loss.png"), dpi=400)
@@ -566,7 +566,7 @@ for i in range(n_outputs):
     ax1.spines['left'].set_linewidth(1)
     ax1.spines['right'].set_linewidth(1)
     ax1.margins(x=0)
-    ax1.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False, loc='upper center')
+    ax1.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False, loc='best')
 
     plt.subplots_adjust(left=0.09, bottom=0.115, right=0.97, top=0.95, wspace=0.18, hspace=0.165)
     plt.savefig(os.path.join(model_outpath, var + "_hist.png"), dpi=400)
@@ -574,6 +574,30 @@ for i in range(n_outputs):
 
 
     if model[N][4] == "cce" or 'bce' in  model[N][4] or model[N][4] == "asimov" or model[N][4] == "ams":
+
+        var = 'score_C'+str(i)
+        signal_train_roc = []
+        signal_test_roc = []
+        bkg_train_roc = []
+        bkg_test_roc = []
+        if len(classes) == 2:
+            iclass = 1 - i
+            ctr_signal_var = ds_full_train[ds_full_train["class"] == 1][var]
+            ctr_bins = np.unique(np.quantile(ctr_signal_var, np.linspace(0, 1, 1001)))
+        else:
+            iclass = i
+            ctr_bins = np.linspace(0,1,1001)
+        for ikey in range(len(class_names)):
+            if ikey == iclass:
+                signal_train_roc.append(ds_full_train[ds_full_train["class"] == ikey])
+                signal_test_roc.append(ds_full_test[ds_full_test["class"] == ikey])
+            else:
+                bkg_train_roc.append(ds_full_train[ds_full_train["class"] == ikey])
+                bkg_test_roc.append(ds_full_test[ds_full_test["class"] == ikey])
+
+        ctr_train = tools.control( var, signal_train_roc, bkg_train_roc, weight="evtWeight", bins=ctr_bins )
+        ctr_test = tools.control( var, signal_test_roc, bkg_test_roc, weight="evtWeight", bins=ctr_bins )
+        
         #----------------------------------------------------------------------
         # ROC
         #----------------------------------------------------------------------
@@ -583,31 +607,12 @@ for i in range(n_outputs):
         #==================================================
         ax1 = plt.subplot(gs1[0])
         #==================================================
-        var = 'score_C'+str(i)
-        signal_train_roc = []
-        signal_test_roc = []
-        bkg_train_roc = []
-        bkg_test_roc = []
-        if len(classes) == 2:
-            iclass = 1 - i
-        else:
-            iclass = i
-        for ikey in range(len(class_names)):
-            if ikey == iclass:
-                signal_train_roc.append(ds_full_train[ds_full_train["class"] == ikey])
-                signal_test_roc.append(ds_full_test[ds_full_test["class"] == ikey])
-            else:
-                bkg_train_roc.append(ds_full_train[ds_full_train["class"] == ikey])
-                bkg_test_roc.append(ds_full_test[ds_full_test["class"] == ikey])
+        ctr_train.roc_plot(label='ROC (train)', color='blue', linestyle="--", version=2)
+        ctr_test.roc_plot(label='ROC (test)', color='blue', linestyle="-", version=2)
+        ax1.text(0.5, 0.1, r'$\mathrm{AUC}\ (\mathrm{test})$ = '+str(format(ctr_test.auc(), '.3f')), transform=ax1.transAxes)
     
-        ctr_train = tools.control( var, signal_train_roc, bkg_train_roc, weight="evtWeight", bins=np.linspace(0,1,1001) )
-        ctr_train.roc_plot(label='ROC (train)', color='blue', linestyle="--", version=1)
-        ctr_test = tools.control( var, signal_test_roc, bkg_test_roc, weight="evtWeight", bins=np.linspace(0,1,1001) )
-        ctr_test.roc_plot(label='ROC (test)', color='blue', linestyle="-", version=1)
-        plt.text(0.05, 0.1, r'$\mathrm{AUC}\ (\mathrm{test})$ = '+str(format(ctr_test.auc(), '.3f')))
-    
-        ax1.set_xlabel(r"Background rejection $(1-\epsilon_b)$", size=14, horizontalalignment='right', x=1.0)
-        ax1.set_ylabel(r"Signal efficiency $(\epsilon_s)$", size=14, horizontalalignment='right', y=1.0)
+        ax1.set_xlabel(r"Background efficiency $(\epsilon_s)$", size=14, horizontalalignment='right', x=1.0)
+        ax1.set_ylabel(r"Signal efficiency $(\epsilon_b)$", size=14, horizontalalignment='right', y=1.0)
         #plt.xscale('log')
         ax1.set_ylim([0,1])
         ax1.set_xlim([0,1])
@@ -623,15 +628,14 @@ for i in range(n_outputs):
         ax1.spines['left'].set_linewidth(1)
         ax1.spines['right'].set_linewidth(1)
         ax1.margins(x=0)
-        ax1.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False, loc='lower center')
+        ax1.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False, loc='best')
     
         plt.subplots_adjust(left=0.09, bottom=0.115, right=0.97, top=0.95, wspace=0.18, hspace=0.165)
         plt.savefig(os.path.join(model_outpath, var + "_roc.png"), dpi=400)
         plt.savefig(os.path.join(model_outpath, var + "_roc.pdf"))
 
-
         #----------------------------------------------------------------------
-        # Signal Efficiency-Purity Product (SEPP)
+        # Asimov AMS
         #----------------------------------------------------------------------
         fig1 = plt.figure(figsize=(9,5))
         grid = [1, 1]
@@ -639,51 +643,35 @@ for i in range(n_outputs):
         #==================================================
         ax1 = plt.subplot(gs1[0])
         #==================================================
-        var = 'score_C'+str(i)
-        signal_train_roc = []
-        signal_test_roc = []
-        bkg_train_roc = []
-        bkg_test_roc = []
-        if len(classes) == 2:
-            iclass = 1 - i
-        else:
-            iclass = i
-        for ikey in range(len(class_names)):
-            if ikey == i:
-                signal_train_roc.append(ds_full_train[ds_full_train["class"] == ikey])
-                signal_test_roc.append(ds_full_test[ds_full_test["class"] == ikey])
-            else:
-                bkg_train_roc.append(ds_full_train[ds_full_train["class"] == ikey])
-                bkg_test_roc.append(ds_full_test[ds_full_test["class"] == ikey])
+        ctr_train.ams_plot(label='Asimov AMS (train)', color='blue', linestyle="--")
+        ctr_test.ams_plot(label='Asimov AMS (test)', color='blue', linestyle="-")
+        test_ams_max = ctr_test.ams_max()
+        max_ams_max = max(test_ams_max, ctr_train.ams_max())
+        #ax1.text(0.05, 0.93, r'$\mathrm{AMS}_\mathrm{max}\ (\mathrm{test})$ = '+str(format(test_ams_max, '.3f')), transform=ax1.transAxes)
     
-        ctr_train = tools.control( var, signal_train_roc, bkg_train_roc, weight="statWeight", bins=np.linspace(0,1,1001) )
-        ctr_train.sepp_plot(label='SEPP (train)', color='blue', linestyle="--")
-        ctr_test = tools.control( var, signal_test_roc, bkg_test_roc, weight="statWeight", bins=np.linspace(0,1,1001) )
-        ctr_test.sepp_plot(label='SEPP (test)', color='blue', linestyle="-")
-        plt.text(0.05, 0.93, r'$\mathrm{SEPP}_\mathrm{max}\ (\mathrm{test})$ = '+str(format(ctr_test.sepp_max(), '.3f')))
-    
-        ax1.set_xlabel(r"Background rejection $(1-\epsilon_b)$", size=14, horizontalalignment='right', x=1.0)
-        ax1.set_ylabel(r"Signal Efficiency-Purity Product (SEPP)", size=14, horizontalalignment='right', y=1.0)
-        #plt.xscale('log')
-        ax1.set_ylim([0.5,1])
-        ax1.set_xlim([0,1])
+        ax1.set_xlabel(r"Background efficiency $(\epsilon_b)$", size=14, horizontalalignment='right', x=1.0)
+        ax1.set_ylabel(r"Asimov AMS", size=14, horizontalalignment='right', y=1.0)
+        plt.xscale('log')
+        ax1.set_ylim([0.,max_ams_max])
+        #ax1.set_xlim([0.,1])
+        ax1.set_xlim(right=1.)
     
         ax1.grid(which='major', axis='x', linewidth=0.2, linestyle='-', color='0.75')
         ax1.grid(which='major', axis='y', linewidth=0.2, linestyle='-', color='0.75')
         ax1.tick_params(which='major', length=8)
         ax1.tick_params(which='minor', length=4)
-        ax1.xaxis.set_minor_locator(AutoMinorLocator())
+        #ax1.xaxis.set_minor_locator(AutoMinorLocator())
         ax1.yaxis.set_minor_locator(AutoMinorLocator())
         ax1.spines['bottom'].set_linewidth(1)
         ax1.spines['top'].set_linewidth(1)
         ax1.spines['left'].set_linewidth(1)
         ax1.spines['right'].set_linewidth(1)
         ax1.margins(x=0)
-        ax1.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False, loc='lower center')
+        ax1.legend(numpoints=1, ncol=1, prop={'size': 10.5}, frameon=False, loc='best')
     
         plt.subplots_adjust(left=0.09, bottom=0.115, right=0.97, top=0.95, wspace=0.18, hspace=0.165)
-        plt.savefig(os.path.join(model_outpath, var + "_sepp.png"), dpi=400)
-        plt.savefig(os.path.join(model_outpath, var + "_sepp.pdf"))
+        plt.savefig(os.path.join(model_outpath, var + "_ams.png"), dpi=400)
+        plt.savefig(os.path.join(model_outpath, var + "_ams.pdf"))
 
 
 #--------------------------------------------------------------------------------------------------

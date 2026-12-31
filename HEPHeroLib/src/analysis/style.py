@@ -74,7 +74,7 @@ def style(
     xlim=[], 
     ylim=[], 
     legend_ncol=1, 
-    legend_loc='upper right',
+    legend_loc='best',
     legend_latex=False,
     legend_size=10.5,
     energy_cm=None,

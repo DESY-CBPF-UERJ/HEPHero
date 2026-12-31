@@ -594,7 +594,8 @@ class control:
     """
     Produce control information to assist in the definition of cuts
     """
-    def __init__(self, var, signal_list, others_list, weight=None, bins=np.linspace(0,100,5), above=True):
+    def __init__(self, var, signal_list, others_list, weight=None, bins=np.linspace(0,100,5), above=True, b_min=10):
+
         self.bins = bins
         self.var = var
         self.signal_list = signal_list
@@ -673,14 +674,16 @@ class control:
             self.eff_others = np.maximum.accumulate(self.hist_others/self.full_others)
         self.rej_others = 1 - self.eff_others
     
-        self.sepp = self.eff_signal*self.purity
+        self.sepp = (self.eff_signal**2)/(self.eff_signal + self.eff_others + 1.E-7)
+
+        self.ams = np.where( self.hist_others >= b_min, np.sqrt(2*((self.hist_signal + self.hist_others)*np.log1p(self.hist_signal/(self.hist_others + 1.E-7)) - self.hist_signal)), 0. )
 
     #--------------------------------------------------------------------------------------
-    def roc_plot(self, label='Signal-bkg ROC', color='blue', linestyle="-", version=1):
+    def roc_plot(self, label='Signal-bkg ROC', color='blue', linestyle="-", version=2):
         if version == 1:
-            plt.plot(self.rej_others, self.eff_signal, color=color, label=label, linestyle=linestyle)
+            plt.plot(self.reg_others, self.eff_signal, color=color, label=label, linestyle=linestyle)
         elif version == 2:
-            plt.plot(self.eff_signal, self.eff_others, color=color, label=label, linestyle=linestyle)
+            plt.plot(self.eff_others, self.eff_signal, color=color, label=label, linestyle=linestyle)
 
     #--------------------------------------------------------------------------------------
     def auc(self, method="trapezoidal"):
@@ -693,12 +696,12 @@ class control:
         return area  
             
     #--------------------------------------------------------------------------------------
-    def sepp_plot(self, label='SEPP', color='blue', linestyle="-"):
-        plt.plot(self.rej_others, self.sepp, color=color, label=label, linestyle=linestyle)
+    def ams_plot(self, label='Asimov AMS', color='blue', linestyle="-"):
+        plt.plot(self.eff_others, self.ams, color=color, label=label, linestyle=linestyle)
 
     #--------------------------------------------------------------------------------------
-    def sepp_max(self):
-        return np.max(self.sepp)
+    def ams_max(self):
+        return np.max(self.ams)
 
 
 #===================================================================================================

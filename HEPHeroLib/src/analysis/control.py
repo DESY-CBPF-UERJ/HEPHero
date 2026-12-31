@@ -9,7 +9,7 @@ class control:
     Produce control information to assist in the definition of cuts
     """
     #================================================================================================
-    def __init__(self, var, signal_list, others_list, weight=None, bins=np.linspace(0,100,5), above=True):
+    def __init__(self, var, signal_list, others_list, weight=None, bins=np.linspace(0,100,5), above=True, b_min=10):
         self.bins = bins
         self.var = var
         self.signal_list = signal_list
@@ -88,11 +88,14 @@ class control:
             self.eff_others = np.maximum.accumulate(self.hist_others/self.full_others)   
         self.rej_others = 1 - self.eff_others
         
-        self.ams = self.hist_signal/np.sqrt(self.hist_signal + self.hist_others + 1.E-7)
-        self.ams_balanced = self.eff_signal/np.sqrt(self.eff_signal + self.eff_others + 1.E-7)
-        self.ams_ratio = (self.hist_signal/np.sqrt(self.hist_signal + self.hist_others + 1.E-7))*(1/np.sqrt(self.full_signal))
+        #self.ams = self.hist_signal/np.sqrt(self.hist_signal + self.hist_others + 1.E-7)
+        #self.ams_balanced = self.eff_signal/np.sqrt(self.eff_signal + self.eff_others + 1.E-7)
+        #self.ams_ratio = (self.hist_signal/np.sqrt(self.hist_signal + self.hist_others + 1.E-7))*(1/np.sqrt(self.full_signal))
+        self.ams = np.where( self.hist_others >= b_min, np.sqrt(2*((self.hist_signal + self.hist_others)*np.log1p(self.hist_signal/(self.hist_others + 1.E-7)) - self.hist_signal)), 0. )
+        
         self.sepp = self.eff_signal*self.purity
-        self.sepp_balanced = self.ams_balanced**2
+        self.sepp_balanced = (self.hist_signal/np.sqrt(self.hist_signal + self.hist_others + 1.E-7))**2
+        
 
     #================================================================================================
     def purity_plot(self, label='Signal purity', color='blue', cuts=None):
@@ -174,10 +177,12 @@ class control:
         
         
     #================================================================================================
-    def roc_plot(self, label='Signal-bkg ROC', color='blue', linestyle="-", version=1):
+    def roc_plot(self, label='Signal-bkg ROC', color='blue', linestyle="-", version=2):
         if version == 1:
             plt.plot(self.rej_others, self.eff_signal, color=color, label=label, linestyle=linestyle)
         elif version == 2:
+            plt.plot(self.eff_others, self.eff_signal, color=color, label=label, linestyle=linestyle)
+        elif version == 3:
             plt.plot(self.eff_signal, self.eff_others, color=color, label=label, linestyle=linestyle)
     
     #================================================================================================
@@ -191,22 +196,12 @@ class control:
         return area   
 
     #================================================================================================
-    def ams_plot(self, label='AMS', color='blue', linestyle="-", mode="normal"):
-        if mode == "normal":
-            plt.plot(self.rej_others, self.ams, color=color, label=label, linestyle=linestyle)
-        elif mode == "balanced":
-            plt.plot(self.rej_others, self.ams_balanced, color=color, label=label, linestyle=linestyle)
-        elif mode == "ratio":
-            plt.plot(self.rej_others, self.ams_ratio, color=color, label=label, linestyle=linestyle)
+    def ams_plot(self, label='Asimov AMS', color='blue', linestyle="-", mode="normal"):
+        plt.plot(self.eff_others, self.ams, color=color, label=label, linestyle=linestyle)
 
     #================================================================================================
-    def ams_max(self, mode="normal"):
-        if mode == "normal":
-            return np.max(self.ams)
-        elif mode == "balanced":
-            return np.max(self.ams_balanced)
-        elif mode == "ratio":
-            return np.max(self.ams_ratio)
+    def ams_max(self):
+        return np.max(self.ams)
 
     #================================================================================================
     def sepp_plot(self, label='SEPP', color='blue', linestyle="-", mode="normal"):
